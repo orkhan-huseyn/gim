@@ -1,0 +1,205 @@
+package lower
+
+import (
+	"fmt"
+	goast "go/ast"
+	"go/token"
+	"strconv"
+	"strings"
+
+	"github.com/orkhan-huseyn/gim/internal/ast"
+	"github.com/orkhan-huseyn/gim/internal/lexer"
+)
+
+// block lowers statements. Each one is preceded by a line marker (see marker).
+func (l *lowerer) block(stmts []ast.Stmt) *goast.BlockStmt {
+	b := &goast.BlockStmt{}
+	for _, s := range stmts {
+		b.List = append(b.List, &goast.ExprStmt{X: id(fmt.Sprintf("%s%d", marker, s.Position().Line))})
+		b.List = append(b.List, l.stmt(s)...)
+	}
+	return b
+}
+
+func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
+	switch s := s.(type) {
+	case *ast.ExprStmt:
+		return []goast.Stmt{&goast.ExprStmt{X: l.expr(s.X)}}
+	case *ast.AssignStmt:
+		return []goast.Stmt{&goast.AssignStmt{Lhs: l.exprs(s.Lhs), Tok: goTokens[s.Op], Rhs: l.exprs(s.Rhs)}}
+	case *ast.ReturnStmt:
+		return []goast.Stmt{&goast.ReturnStmt{Results: l.exprs(s.Results)}}
+	case *ast.BranchStmt:
+		b := &goast.BranchStmt{Tok: token.BREAK}
+		if s.Tok == "continue" {
+			b.Tok = token.CONTINUE
+		}
+		if s.Label != nil {
+			b.Label = id(s.Label.Name)
+		}
+		return []goast.Stmt{b}
+	case *ast.PassStmt:
+		return nil
+	case *ast.IfStmt:
+		return []goast.Stmt{l.ifStmt(s)}
+	case *ast.WhileStmt:
+		return []goast.Stmt{&goast.ForStmt{Cond: l.expr(s.Cond), Body: l.block(s.Body)}}
+	case *ast.ForStmt:
+		return []goast.Stmt{l.forStmt(s)}
+	case *ast.LabeledStmt:
+		return []goast.Stmt{&goast.LabeledStmt{Label: id(s.Label.Name), Stmt: l.stmt(s.Stmt)[0]}}
+	case *ast.VarDecl, *ast.ConstDecl:
+		return []goast.Stmt{&goast.DeclStmt{Decl: l.valueDecl(s)}}
+	}
+	l.errorf(s, "%s is not supported yet", nodeName(s))
+	return nil
+}
+
+// ifStmt lowers if/elif/else. An elif becomes else if.
+func (l *lowerer) ifStmt(s *ast.IfStmt) *goast.IfStmt {
+	g := &goast.IfStmt{Cond: l.expr(s.Cond), Body: l.block(s.Body)}
+	if len(s.Else) == 1 {
+		if elif, ok := s.Else[0].(*ast.IfStmt); ok {
+			g.Else = l.ifStmt(elif)
+			return g
+		}
+	}
+	if s.Else != nil {
+		g.Else = l.block(s.Else)
+	}
+	return g
+}
+
+// forStmt lowers the loops that do not need type information: range(n),
+// range(a, b), enumerate(xs) and m.items().
+func (l *lowerer) forStmt(s *ast.ForStmt) goast.Stmt {
+	body := l.block(s.Body)
+	t0 := id(s.Targets[0].Name)
+	if call, ok := s.Iter.(*ast.CallExpr); ok {
+		fn, _ := call.Fun.(*ast.Ident)
+		sel, _ := call.Fun.(*ast.SelectorExpr)
+		nt, na := len(s.Targets), len(call.Args)
+		switch {
+		case fn != nil && fn.Name == "range" && nt == 1 && na == 1:
+			r := &goast.RangeStmt{Key: t0, Tok: token.DEFINE, X: l.expr(call.Args[0]), Body: body}
+			if t0.Name == "_" {
+				r.Key, r.Tok = nil, token.ILLEGAL
+			}
+			return r
+		case fn != nil && fn.Name == "range" && nt == 1 && na == 2:
+			// shortcut: the end is evaluated on each iteration, not once as in Python.
+			return &goast.ForStmt{
+				Init: &goast.AssignStmt{Lhs: []goast.Expr{t0}, Tok: token.DEFINE, Rhs: []goast.Expr{l.expr(call.Args[0])}},
+				Cond: &goast.BinaryExpr{X: t0, Op: token.LSS, Y: paren(l.expr(call.Args[1]))},
+				Post: &goast.IncDecStmt{X: t0, Tok: token.INC},
+				Body: body,
+			}
+		case fn != nil && fn.Name == "enumerate" && nt == 2 && na == 1:
+			return &goast.RangeStmt{Key: t0, Value: id(s.Targets[1].Name), Tok: token.DEFINE, X: l.expr(call.Args[0]), Body: body}
+		case sel != nil && sel.Sel.Name == "items" && nt == 2 && na == 0:
+			return &goast.RangeStmt{Key: t0, Value: id(s.Targets[1].Name), Tok: token.DEFINE, X: l.expr(sel.X), Body: body}
+		}
+	}
+	l.errorf(s, "this for loop needs type information, which is not supported yet; use range(...), enumerate(...) or .items()")
+	return nil
+}
+
+func (l *lowerer) exprs(xs []ast.Expr) []goast.Expr {
+	var out []goast.Expr
+	for _, x := range xs {
+		out = append(out, l.expr(x))
+	}
+	return out
+}
+
+// paren wraps operators in parentheses. The Gim tree already has the right
+// grouping, and go/printer does not add parentheses itself.
+func paren(x goast.Expr) goast.Expr {
+	switch x.(type) {
+	case *goast.BinaryExpr, *goast.UnaryExpr:
+		return &goast.ParenExpr{X: x}
+	}
+	return x
+}
+
+func (l *lowerer) expr(x ast.Expr) goast.Expr {
+	switch x := x.(type) {
+	case *ast.Ident:
+		switch x.Name {
+		case "True":
+			return id("true")
+		case "False":
+			return id("false")
+		case "None":
+			return id("nil")
+		}
+		return id(x.Name)
+	case *ast.BasicLit:
+		switch x.Kind {
+		case lexer.Int:
+			return &goast.BasicLit{Kind: token.INT, Value: x.Value}
+		case lexer.Float:
+			return &goast.BasicLit{Kind: token.FLOAT, Value: x.Value}
+		case lexer.String:
+			return &goast.BasicLit{Kind: token.STRING, Value: strconv.Quote(l.str(x, x.Value))}
+		}
+	case *ast.UnaryExpr:
+		return &goast.UnaryExpr{Op: goTokens[x.Op], X: paren(l.expr(x.X))}
+	case *ast.BinaryExpr:
+		if x.Op == "in" || x.Op == "not in" {
+			l.errorf(x, "the %s operator is not supported yet", x.Op)
+		}
+		return &goast.BinaryExpr{X: paren(l.expr(x.X)), Op: goTokens[x.Op], Y: paren(l.expr(x.Y))}
+	case *ast.SelectorExpr:
+		return &goast.SelectorExpr{X: paren(l.expr(x.X)), Sel: id(x.Sel.Name)}
+	case *ast.IndexExpr:
+		if len(x.Indices) == 1 {
+			return &goast.IndexExpr{X: paren(l.expr(x.X)), Index: l.expr(x.Indices[0])}
+		}
+		return &goast.IndexListExpr{X: paren(l.expr(x.X)), Indices: l.exprs(x.Indices)}
+	case *ast.SliceExpr:
+		s := &goast.SliceExpr{X: paren(l.expr(x.X)), Slice3: x.Cap != nil}
+		s.Low, s.High, s.Max = l.optExpr(x.Lo), l.optExpr(x.Hi), l.optExpr(x.Cap)
+		return s
+	case *ast.CallExpr:
+		return l.call(x)
+	case *ast.FuncLit:
+		return &goast.FuncLit{Type: l.funcType(x.Sig), Body: l.block(x.Body)}
+	}
+	l.errorf(x, "%s is not supported yet", nodeName(x))
+	return nil
+}
+
+func (l *lowerer) optExpr(x ast.Expr) goast.Expr {
+	if x == nil {
+		return nil
+	}
+	return l.expr(x)
+}
+
+func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
+	g := &goast.CallExpr{Fun: paren(l.expr(c.Fun))}
+	if fn, ok := c.Fun.(*ast.Ident); ok && fn.Name == "print" {
+		g.Fun = &goast.SelectorExpr{X: id(l.fmtPkg()), Sel: id("Println")}
+	}
+	for i, a := range c.Args {
+		switch a := a.(type) {
+		case *ast.KeywordArg:
+			l.errorf(a, "keyword arguments are not supported yet")
+		case *ast.StarExpr:
+			if i != len(c.Args)-1 {
+				l.errorf(a, "a *spread argument must be the last argument")
+			}
+			g.Ellipsis = 1 // any valid position makes the printer write "..."
+			g.Args = append(g.Args, l.expr(a.X))
+		default:
+			g.Args = append(g.Args, l.expr(a))
+		}
+	}
+	return g
+}
+
+// nodeName names a node kind in errors, for example "ListComp".
+func nodeName(n ast.Node) string {
+	return strings.TrimPrefix(fmt.Sprintf("%T", n), "*ast.")
+}
