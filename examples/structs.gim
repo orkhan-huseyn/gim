@@ -1,0 +1,33 @@
+# Structs, methods and pointers.
+import fmt
+
+struct Rect:
+    Width: float64
+    Height: float64
+
+# Area has a value receiver: it gets a copy of the Rect.
+func (r: Rect) Area() -> float64:
+    return r.Width * r.Height
+
+# Scale has a pointer receiver: it changes the Rect it is called on.
+func (r: ref Rect) Scale(factor: float64):
+    r.Width *= factor
+    r.Height *= factor
+
+func (r: Rect) String() -> str:
+    return fmt.Sprintf("Rect(%.1f x %.1f)", r.Width, r.Height)
+
+func main():
+    r := Rect(Width=3, Height=4)
+    print(r, r.Area())
+
+    r.Scale(2)
+    print(r, r.Area())
+
+    p := ref r
+    p.Width = 1
+    print(deref p)
+
+    other := Rect(2, 2)
+    other.Scale(10)
+    print(other, r)

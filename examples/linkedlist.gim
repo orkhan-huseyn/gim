@@ -1,0 +1,50 @@
+# A singly linked list of ints, built with structs and ref pointers.
+
+struct Node:
+    Value: int
+    Next: ref Node
+
+struct List:
+    Head: ref Node
+    Size: int
+
+# Push adds v to the front of the list.
+func (l: ref List) Push(v: int):
+    l.Head = ref Node(Value=v, Next=l.Head)
+    l.Size += 1
+
+# Reverse reverses the list in place.
+func (l: ref List) Reverse():
+    var prev: ref Node
+    cur := l.Head
+    while cur is not None:
+        next := cur.Next
+        cur.Next = prev
+        prev = cur
+        cur = next
+    l.Head = prev
+
+# Sum adds all values.
+func (l: List) Sum() -> int:
+    total := 0
+    n := l.Head
+    while n is not None:
+        total += n.Value
+        n = n.Next
+    return total
+
+func (l: List) Print():
+    n := l.Head
+    while n is not None:
+        print(n.Value)
+        n = n.Next
+
+func main():
+    l := List()
+    for i in range(1, 6):
+        l.Push(i)
+    print("size:", l.Size, "sum:", l.Sum())
+    l.Print()
+    l.Reverse()
+    print("reversed:")
+    l.Print()
