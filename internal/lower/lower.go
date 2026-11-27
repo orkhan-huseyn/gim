@@ -57,10 +57,10 @@ func StructNames(files ...*ast.File) map[string]bool {
 	return names
 }
 
-// File lowers f to formatted Go source of package main. name is the .gim
-// path written in errors and //line comments. structs are the struct names of
-// the package (see StructNames).
-func File(f *ast.File, name string, structs map[string]bool) (src []byte, err error) {
+// file is pass 1: it lowers f to Go source of package main, with placeholder
+// calls where pass 2 needs types (see typed.go). name is the .gim path written
+// in errors and //line comments. structs are the struct names of the package.
+func file(f *ast.File, name string, structs map[string]bool) (src []byte, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			e, ok := r.(*lexer.Error)

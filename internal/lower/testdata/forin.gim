@@ -1,0 +1,17 @@
+# for x in xs picks Go's key or value from the type of xs.
+import strings
+
+func keyLengths(m: dict[str, int]) -> int:
+    n := 0
+    for k in m:
+        n += len(k)
+    return n
+
+func main():
+    for w in strings.Fields("go gim"):
+        print(w)
+    for r in "hé":
+        print(r)
+    for _ in strings.Fields("a b"):
+        print("x")
+    print(keyLengths(None))

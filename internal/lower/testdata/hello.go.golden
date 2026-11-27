@@ -3,6 +3,7 @@
 package main
 
 import "fmt"
+
 //line hello.gim:1
 func main() {
 //line hello.gim:2

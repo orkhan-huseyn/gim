@@ -109,8 +109,15 @@ func (l *lowerer) forStmt(s *ast.ForStmt) goast.Stmt {
 			return &goast.RangeStmt{Key: t0, Value: id(s.Targets[1].Name), Tok: token.DEFINE, X: l.expr(sel.X), Body: body}
 		}
 	}
-	l.errorf(s, "this for loop needs type information, which is not supported yet; use range(...), enumerate(...) or .items()")
-	return nil
+	if len(s.Targets) == 2 {
+		l.errorf(s, "a for loop over a list or dict has one target; use enumerate(...) or .items() for two")
+	}
+	if t0.Name == "_" {
+		return &goast.RangeStmt{X: l.expr(s.Iter), Body: body}
+	}
+	// Pass 2 picks key or value from the type of the iterated value: for
+	// x in xs gives the elements of a list but the keys of a dict.
+	return &goast.RangeStmt{Key: id("_"), Value: t0, Tok: token.DEFINE, X: placeholder("__gim_iter", l.expr(s.Iter)), Body: body}
 }
 
 func (l *lowerer) exprs(xs []ast.Expr) []goast.Expr {

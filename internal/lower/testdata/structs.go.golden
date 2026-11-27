@@ -3,16 +3,19 @@
 package main
 
 import "fmt"
+
 //line structs.gim:1
 type Point struct {
 	X int
 	Y int
 }
+
 //line structs.gim:5
 type Node struct {
 	Value int
 	Next  *Node
 }
+
 //line structs.gim:9
 func (p *Point) Move(dx int, dy int) {
 //line structs.gim:10
@@ -20,11 +23,13 @@ func (p *Point) Move(dx int, dy int) {
 //line structs.gim:11
 	p.Y += dy
 }
+
 //line structs.gim:13
 func (p Point) Sum() int {
 //line structs.gim:14
 	return p.X + p.Y
 }
+
 //line structs.gim:16
 func main() {
 //line structs.gim:17

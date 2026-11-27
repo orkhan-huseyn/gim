@@ -239,6 +239,9 @@ ExpressionList = Expression { "," Expression } .
   check verifies them.
 - `ForTargets` can be `_`. `for i in range(n)`, `for i, v in enumerate(xs)` and
   `for k, v in m.items()` are ordinary `ForStmt`s. Lowering handles them.
+- `for x in xs` gives the elements of a list or array, the keys of a dict, the
+  values of a channel or iterator, and the runes of a string, as Go's `range`
+  does. Lowering finds the type with `go/types`.
 - `match` without a subject is the Go `switch` with no tag. Each case then
   has one `Expression`, which is a condition (for example `case x > 0:`). `|`
   does not separate values there.

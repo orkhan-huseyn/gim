@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/orkhan-huseyn/gim/internal/ast"
 	"github.com/orkhan-huseyn/gim/internal/parser"
 )
 
@@ -17,8 +18,11 @@ func lowerSrc(name string, src []byte) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	out, err := File(f, name, StructNames(f))
-	return string(out), err
+	out, err := Package([]*ast.File{f}, []string{name})
+	if err != nil {
+		return "", err
+	}
+	return string(out[0]), nil
 }
 
 // TestGolden lowers testdata/*.gim and compares with the .go.golden files.
@@ -96,7 +100,8 @@ func TestErrors(t *testing.T) {
 	cases := []struct{ src, want string }{
 		{"func f():\n    x := [1]\n", "t.gim:2:10: ListLit is not supported yet"},
 		{"func f():\n    x := a in b\n", "t.gim:2:12: the in operator is not supported yet"},
-		{"func f():\n    for x in xs:\n        pass\n", "t.gim:2:5: this for loop needs type information"},
+		{"func f():\n    for a, b in xs:\n        pass\n", "t.gim:2:5: a for loop over a list or dict has one target"},
+		{"func f():\n    for x in 5:\n        pass\n", "t.gim:2: cannot iterate over int; use range(n)"},
 		{"func f():\n    p := P(1, X=1)\n", "t.gim:2:12: a struct literal cannot mix keyword and positional arguments"},
 		{"struct P:\n    X: int\nfunc f():\n    p := P(*a)\n", "t.gim:4:12: a struct literal cannot have a *spread argument"},
 		{"func f():\n    f(*a, b)\n", "t.gim:2:7: a *spread argument must be the last argument"},

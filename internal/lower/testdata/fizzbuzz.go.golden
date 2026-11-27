@@ -3,6 +3,7 @@
 package main
 
 import "fmt"
+
 //line fizzbuzz.gim:2
 func label(i int) string {
 //line fizzbuzz.gim:3
@@ -19,6 +20,7 @@ func label(i int) string {
 //line fizzbuzz.gim:9
 	return ""
 }
+
 //line fizzbuzz.gim:11
 func main() {
 //line fizzbuzz.gim:12

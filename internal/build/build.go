@@ -67,22 +67,27 @@ func Prepare(files []string) (cache string, goFiles []string, err error) {
 			return "", nil, err
 		}
 	}
-	structs := lower.StructNames(trees...)
+	abs := make([]string, len(files))
 	for i, f := range files {
-		abs, err := filepath.Abs(f)
-		if err != nil {
+		if abs[i], err = filepath.Abs(f); err != nil {
 			return "", nil, err
 		}
-		goSrc, err := lower.File(trees[i], abs, structs)
-		var lexErr *lexer.Error
-		if errors.As(err, &lexErr) {
-			lexErr.File = f // report the path as the user wrote it
+	}
+	goSrcs, err := lower.Package(trees, abs)
+	var lexErr *lexer.Error
+	if errors.As(err, &lexErr) {
+		for i := range abs {
+			if lexErr.File == abs[i] {
+				lexErr.File = files[i] // report the path as the user wrote it
+			}
 		}
-		if err != nil {
-			return "", nil, err
-		}
+	}
+	if err != nil {
+		return "", nil, err
+	}
+	for i, f := range files {
 		name := strings.TrimSuffix(filepath.Base(f), ".gim") + ".go"
-		if err := os.WriteFile(filepath.Join(cache, name), goSrc, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(cache, name), goSrcs[i], 0o644); err != nil {
 			return "", nil, err
 		}
 		goFiles = append(goFiles, name)
