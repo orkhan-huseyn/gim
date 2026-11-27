@@ -6,8 +6,9 @@ Each directory is one program. Run one with:
 gim run examples/fibonacci/main.gim
 ```
 
-`output.txt` holds the expected output. `go test ./internal/build` runs every
-example and compares its output with that file.
+No `go.mod` or `gim.mod` is needed. `gim` keeps the generated Go code in the
+user cache directory, so nothing is written next to the examples.
+`go test ./internal/build` runs every example and checks its output.
 
 | Example | Shows |
 |---|---|
