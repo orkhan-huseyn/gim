@@ -46,6 +46,15 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 		return []goast.Stmt{&goast.ForStmt{Cond: l.expr(s.Cond), Body: l.block(s.Body)}}
 	case *ast.ForStmt:
 		return []goast.Stmt{l.forStmt(s)}
+	case *ast.MatchStmt:
+		sw := &goast.SwitchStmt{Body: &goast.BlockStmt{}}
+		if s.Subject != nil {
+			sw.Tag = l.expr(s.Subject)
+		}
+		for _, c := range s.Cases {
+			sw.Body.List = append(sw.Body.List, &goast.CaseClause{List: l.exprs(c.Values), Body: l.block(c.Body).List})
+		}
+		return []goast.Stmt{sw}
 	case *ast.LabeledStmt:
 		return []goast.Stmt{&goast.LabeledStmt{Label: id(s.Label.Name), Stmt: l.stmt(s.Stmt)[0]}}
 	case *ast.VarDecl, *ast.ConstDecl:

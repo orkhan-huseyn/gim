@@ -124,6 +124,20 @@ func (l *lowerer) decl(d ast.Decl) goast.Decl {
 	switch d := d.(type) {
 	case *ast.FuncDecl:
 		return &goast.FuncDecl{Doc: l.line(d.Pos), Name: id(d.Name.Name), Type: l.funcType(d.Sig), Body: l.block(d.Body)}
+	case *ast.StructDecl:
+		st := &goast.StructType{Fields: &goast.FieldList{}}
+		for _, e := range d.Embeds {
+			st.Fields.List = append(st.Fields.List, &goast.Field{Type: l.typ(e)})
+		}
+		for _, f := range d.Fields {
+			fld := &goast.Field{Names: []*goast.Ident{id(f.Name.Name)}, Type: l.typ(f.Type)}
+			if f.Tag != "" {
+				fld.Tag = &goast.BasicLit{Kind: token.STRING, Value: strconv.Quote(l.str(f, f.Tag))}
+			}
+			st.Fields.List = append(st.Fields.List, fld)
+		}
+		spec := &goast.TypeSpec{Name: id(d.Name.Name), Type: st}
+		return &goast.GenDecl{Doc: l.line(d.Pos), Tok: token.TYPE, Specs: []goast.Spec{spec}}
 	}
 	g := l.valueDecl(d.(ast.Stmt))
 	g.Doc = l.line(d.Position())
@@ -176,6 +190,17 @@ func (l *lowerer) typ(t ast.Expr) goast.Expr {
 		return id(t.Name)
 	case *ast.SelectorExpr:
 		return &goast.SelectorExpr{X: l.typ(t.X), Sel: id(t.Sel.Name)}
+	case *ast.IndexExpr:
+		base, _ := t.X.(*ast.Ident)
+		switch {
+		case base == nil:
+		case base.Name == "list" && len(t.Indices) == 1:
+			return &goast.ArrayType{Elt: l.typ(t.Indices[0])}
+		case base.Name == "dict" && len(t.Indices) == 2:
+			return &goast.MapType{Key: l.typ(t.Indices[0]), Value: l.typ(t.Indices[1])}
+		case base.Name == "array" && len(t.Indices) == 2:
+			return &goast.ArrayType{Len: l.expr(t.Indices[1]), Elt: l.typ(t.Indices[0])}
+		}
 	}
 	l.errorf(t, "this type is not supported yet")
 	return nil
