@@ -1,8 +1,11 @@
-// Package build compiles Gim files to Go in a .gim-cache directory and runs
-// the Go toolchain on them (docs/plan.md §4.2).
+// Package build compiles Gim files to Go and runs the Go toolchain on them
+// (docs/plan.md §4.2). Generated files live in the user cache directory, so
+// the source directory stays clean and needs no go.mod or gim.mod.
 package build
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -18,16 +21,33 @@ import (
 	"github.com/orkhan-huseyn/gim/internal/parser"
 )
 
-// Prepare lowers files into .gim-cache next to them, writes a go.mod, and
-// returns the cache directory. All files must be in one directory.
-func Prepare(files []string) (string, error) {
+// cacheDir returns the directory for the generated Go files of the Gim
+// files in dir: <user cache>/gim/<hash of dir>.
+func cacheDir(dir string) (string, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return "", err
+	}
+	base, err := os.UserCacheDir()
+	if err != nil {
+		base = os.TempDir()
+	}
+	sum := sha256.Sum256([]byte(abs))
+	return filepath.Join(base, "gim", hex.EncodeToString(sum[:8])), nil
+}
+
+// Prepare lowers files into their cache directory and returns it with the
+// generated .go files. All files must be in one directory.
+func Prepare(files []string) (cache string, goFiles []string, err error) {
 	if len(files) == 0 {
-		return "", errors.New("no .gim files")
+		return "", nil, errors.New("no .gim files")
 	}
 	dir := filepath.Dir(files[0])
-	cache := filepath.Join(dir, ".gim-cache")
+	if cache, err = cacheDir(dir); err != nil {
+		return "", nil, err
+	}
 	if err := os.MkdirAll(cache, 0o755); err != nil {
-		return "", err
+		return "", nil, err
 	}
 	stale, _ := filepath.Glob(filepath.Join(cache, "*.go"))
 	for _, f := range stale {
@@ -35,19 +55,19 @@ func Prepare(files []string) (string, error) {
 	}
 	for _, f := range files {
 		if filepath.Dir(f) != dir {
-			return "", fmt.Errorf("%s: all files must be in one directory", f)
+			return "", nil, fmt.Errorf("%s: all files must be in one directory", f)
 		}
 		src, err := os.ReadFile(f)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		tree, err := parser.ParseFile(f, src)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		abs, err := filepath.Abs(f)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		goSrc, err := lower.File(tree, abs)
 		var lexErr *lexer.Error
@@ -55,20 +75,20 @@ func Prepare(files []string) (string, error) {
 			lexErr.File = f // report the path as the user wrote it
 		}
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
-		out := filepath.Join(cache, strings.TrimSuffix(filepath.Base(f), ".gim")+".go")
-		if err := os.WriteFile(out, goSrc, 0o644); err != nil {
-			return "", err
+		name := strings.TrimSuffix(filepath.Base(f), ".gim") + ".go"
+		if err := os.WriteFile(filepath.Join(cache, name), goSrc, 0o644); err != nil {
+			return "", nil, err
 		}
+		goFiles = append(goFiles, name)
 	}
-	// shortcut: a fixed module file until gim.mod exists (docs/plan.md §4.2).
-	return cache, os.WriteFile(filepath.Join(cache, "go.mod"), []byte("module main\n\ngo 1.23\n"), 0o644)
+	return cache, goFiles, nil
 }
 
 // Build compiles files to the executable out.
 func Build(files []string, out string, stderr io.Writer) error {
-	cache, err := Prepare(files)
+	cache, goFiles, err := Prepare(files)
 	if err != nil {
 		return err
 	}
@@ -76,11 +96,14 @@ func Build(files []string, out string, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command("go", "build", "-o", abs, ".")
+	// The files are named on the command line, so Go builds them as one
+	// package without a go.mod.
+	// shortcut: only standard library imports work until gim.mod exists (docs/plan.md §4.2).
+	cmd := exec.Command("go", append([]string{"build", "-o", abs}, goFiles...)...)
 	cmd.Dir = cache
 	msgs, err := cmd.CombinedOutput()
 	if err != nil {
-		stderr.Write(cleanErrors(msgs, filepath.Dir(cache)))
+		stderr.Write(cleanErrors(msgs, cache, filepath.Dir(files[0])))
 		return errors.New("build failed")
 	}
 	return nil
@@ -89,7 +112,14 @@ func Build(files []string, out string, stderr io.Writer) error {
 // Run compiles files and runs the program with args. It returns the
 // program's exit code.
 func Run(files, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
-	bin := filepath.Join(filepath.Dir(files[0]), ".gim-cache", "gim-run")
+	if len(files) == 0 {
+		return 1, errors.New("no .gim files")
+	}
+	cache, err := cacheDir(filepath.Dir(files[0]))
+	if err != nil {
+		return 1, err
+	}
+	bin := filepath.Join(cache, "gim-run")
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
@@ -98,7 +128,7 @@ func Run(files, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, 
 	}
 	cmd := exec.Command(bin, args...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
-	err := cmd.Run()
+	err = cmd.Run()
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
 		return exit.ExitCode(), nil
@@ -109,26 +139,36 @@ func Run(files, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, 
 	return 0, nil
 }
 
-var (
-	pkgHeader = regexp.MustCompile(`(?m)^# .*\n`)
-	parentRef = regexp.MustCompile(`(?m)^\.\.[/\\]`)
-)
+var pkgHeader = regexp.MustCompile(`(?m)^# .*\n`)
 
-// cleanErrors makes go build messages read as Gim messages. Go prints file
-// names relative to .gim-cache, so ../main.gim becomes a path relative to the
-// current directory (or an absolute path when the sources are outside it).
-// The "# package" header lines are dropped.
-func cleanErrors(msgs []byte, srcDir string) []byte {
+// cleanErrors makes go build messages read as Gim messages. Go names a file
+// relative to the cache directory or by its absolute path, whichever is
+// shorter. Both forms become a path relative to the current directory (or
+// stay absolute when srcDir is outside it). "# package" lines are dropped.
+func cleanErrors(msgs []byte, cache, srcDir string) []byte {
 	srcDir, _ = filepath.Abs(srcDir)
-	prefix := srcDir + string(filepath.Separator)
+	sep := string(filepath.Separator)
+	prefix := srcDir + sep
 	if cwd, err := os.Getwd(); err == nil {
 		if rel, err := filepath.Rel(cwd, srcDir); err == nil && !strings.HasPrefix(rel, "..") {
-			prefix = filepath.ToSlash(rel) + "/"
+			prefix = rel + sep
 			if rel == "." {
 				prefix = ""
 			}
 		}
 	}
-	msgs = pkgHeader.ReplaceAll(msgs, nil)
-	return parentRef.ReplaceAll(msgs, []byte(strings.ReplaceAll(prefix, "$", "$$")))
+	forms := []string{srcDir + sep}
+	if rel, err := filepath.Rel(cache, srcDir); err == nil {
+		forms = append(forms, rel+sep)
+	}
+	lines := strings.SplitAfter(string(pkgHeader.ReplaceAll(msgs, nil)), "\n")
+	for i, line := range lines {
+		for _, form := range forms {
+			if strings.HasPrefix(line, form) {
+				lines[i] = prefix + line[len(form):]
+				break
+			}
+		}
+	}
+	return []byte(strings.Join(lines, ""))
 }

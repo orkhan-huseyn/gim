@@ -1,2 +1,0 @@
-42 <nil>
-error: strconv.Atoi: parsing "abc": invalid syntax

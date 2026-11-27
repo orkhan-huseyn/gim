@@ -66,7 +66,7 @@ func TestGoErrorsUseGimLines(t *testing.T) {
 
 func TestPrepareReportsGimPaths(t *testing.T) {
 	path := writeGim(t, "bad.gim", "func main():\n    x := [1]\n")
-	_, err := Prepare([]string{path})
+	_, _, err := Prepare([]string{path})
 	if err == nil || !strings.HasPrefix(err.Error(), path+":2:10: ") {
 		t.Errorf("error = %v, want prefix %s:2:10", err, path)
 	}
@@ -74,8 +74,21 @@ func TestPrepareReportsGimPaths(t *testing.T) {
 
 func TestCleanErrors(t *testing.T) {
 	cwd, _ := os.Getwd()
-	got := string(cleanErrors([]byte("# main\n../a.gim:3: undefined: y\n"), cwd))
-	if got != "a.gim:3: undefined: y\n" {
+	cache := filepath.Join(cwd, "cache")
+	sep := string(filepath.Separator)
+	msgs := "# command-line-arguments\n.." + sep + "a.gim:3: undefined: y\n" + cwd + sep + "b.gim:4: x\n"
+	if got := string(cleanErrors([]byte(msgs), cache, cwd)); got != "a.gim:3: undefined: y\nb.gim:4: x\n" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestSourceDirStaysClean(t *testing.T) {
+	path := writeGim(t, "hello.gim", "func main():\n    print(1)\n")
+	if _, _, err := Prepare([]string{path}); err != nil {
+		t.Fatal(err)
+	}
+	entries, _ := os.ReadDir(filepath.Dir(path))
+	if len(entries) != 1 {
+		t.Errorf("source directory has %d entries, want only hello.gim", len(entries))
 	}
 }
