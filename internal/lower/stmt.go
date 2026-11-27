@@ -153,6 +153,12 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 			return &goast.BasicLit{Kind: token.STRING, Value: strconv.Quote(l.str(x, x.Value))}
 		}
 	case *ast.UnaryExpr:
+		switch x.Op {
+		case "ref":
+			return &goast.UnaryExpr{Op: token.AND, X: paren(l.expr(x.X))}
+		case "deref":
+			return &goast.StarExpr{X: paren(l.expr(x.X))}
+		}
 		return &goast.UnaryExpr{Op: goTokens[x.Op], X: paren(l.expr(x.X))}
 	case *ast.BinaryExpr:
 		if x.Op == "in" || x.Op == "not in" {
@@ -186,15 +192,46 @@ func (l *lowerer) optExpr(x ast.Expr) goast.Expr {
 	return l.expr(x)
 }
 
+// structLit lowers a call to a struct literal: Point(X=1) is Point{X: 1}.
+// It returns nil if c is not a struct literal: c has no keyword arguments
+// and does not call a struct declared in the package.
+func (l *lowerer) structLit(c *ast.CallExpr) goast.Expr {
+	keywords := 0
+	for _, a := range c.Args {
+		if _, ok := a.(*ast.KeywordArg); ok {
+			keywords++
+		}
+	}
+	if fn, ok := c.Fun.(*ast.Ident); keywords == 0 && !(ok && l.structs[fn.Name]) {
+		return nil
+	}
+	lit := &goast.CompositeLit{Type: l.typ(c.Fun)}
+	for _, a := range c.Args {
+		switch a := a.(type) {
+		case *ast.KeywordArg:
+			lit.Elts = append(lit.Elts, &goast.KeyValueExpr{Key: id(a.Name.Name), Value: l.expr(a.Value)})
+		case *ast.StarExpr:
+			l.errorf(a, "a struct literal cannot have a *spread argument")
+		default:
+			if keywords > 0 {
+				l.errorf(a, "a struct literal cannot mix keyword and positional arguments")
+			}
+			lit.Elts = append(lit.Elts, l.expr(a))
+		}
+	}
+	return lit
+}
+
 func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
+	if lit := l.structLit(c); lit != nil {
+		return lit
+	}
 	g := &goast.CallExpr{Fun: paren(l.expr(c.Fun))}
 	if fn, ok := c.Fun.(*ast.Ident); ok && fn.Name == "print" {
 		g.Fun = &goast.SelectorExpr{X: id(l.fmtPkg()), Sel: id("Println")}
 	}
 	for i, a := range c.Args {
 		switch a := a.(type) {
-		case *ast.KeywordArg:
-			l.errorf(a, "keyword arguments are not supported yet")
 		case *ast.StarExpr:
 			if i != len(c.Args)-1 {
 				l.errorf(a, "a *spread argument must be the last argument")

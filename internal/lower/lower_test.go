@@ -17,7 +17,7 @@ func lowerSrc(name string, src []byte) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	out, err := File(f, name)
+	out, err := File(f, name, StructNames(f))
 	return string(out), err
 }
 
@@ -68,6 +68,12 @@ func TestExprs(t *testing.T) {
 		{"xs[:]", "xs[:]"},
 		{"f(*xs)", "f(xs...)"},
 		{"m[K, V]", "m[K, V]"},
+		{"ref x", "&x"},
+		{"deref p.Next", "*p.Next"},
+		{"deref (p + 1)", "*(p + 1)"},
+		{"ref Node(Value=1, Next=n)", "&Node{Value: 1, Next: n}"},
+		{"pkg.T(A=1)", "pkg.T{A: 1}"},
+		{"Point(1, 2)", "Point(1, 2)"},
 		{`'it\'s "q"'`, `"it's \"q\""`},
 		{`r"\d+"`, `"\\d+"`},
 		{"\"\"\"a\nb\"\"\"", `"a\nb"`},
@@ -91,7 +97,8 @@ func TestErrors(t *testing.T) {
 		{"func f():\n    x := [1]\n", "t.gim:2:10: ListLit is not supported yet"},
 		{"func f():\n    x := a in b\n", "t.gim:2:12: the in operator is not supported yet"},
 		{"func f():\n    for x in xs:\n        pass\n", "t.gim:2:5: this for loop needs type information"},
-		{"func f():\n    p := P(X=1)\n", "t.gim:2:12: keyword arguments are not supported yet"},
+		{"func f():\n    p := P(1, X=1)\n", "t.gim:2:12: a struct literal cannot mix keyword and positional arguments"},
+		{"struct P:\n    X: int\nfunc f():\n    p := P(*a)\n", "t.gim:4:12: a struct literal cannot have a *spread argument"},
 		{"func f():\n    f(*a, b)\n", "t.gim:2:7: a *spread argument must be the last argument"},
 		{"from a import B\n", "t.gim:1:1: from-imports are not supported yet"},
 		{"func f(x: func(int)):\n    pass\n", "t.gim:1:11: this type is not supported yet"},

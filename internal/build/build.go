@@ -16,6 +16,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/orkhan-huseyn/gim/internal/ast"
 	"github.com/orkhan-huseyn/gim/internal/lexer"
 	"github.com/orkhan-huseyn/gim/internal/lower"
 	"github.com/orkhan-huseyn/gim/internal/parser"
@@ -53,7 +54,8 @@ func Prepare(files []string) (cache string, goFiles []string, err error) {
 	for _, f := range stale {
 		os.Remove(f)
 	}
-	for _, f := range files {
+	trees := make([]*ast.File, len(files))
+	for i, f := range files {
 		if filepath.Dir(f) != dir {
 			return "", nil, fmt.Errorf("%s: all files must be in one directory", f)
 		}
@@ -61,15 +63,17 @@ func Prepare(files []string) (cache string, goFiles []string, err error) {
 		if err != nil {
 			return "", nil, err
 		}
-		tree, err := parser.ParseFile(f, src)
-		if err != nil {
+		if trees[i], err = parser.ParseFile(f, src); err != nil {
 			return "", nil, err
 		}
+	}
+	structs := lower.StructNames(trees...)
+	for i, f := range files {
 		abs, err := filepath.Abs(f)
 		if err != nil {
 			return "", nil, err
 		}
-		goSrc, err := lower.File(tree, abs)
+		goSrc, err := lower.File(trees[i], abs, structs)
 		var lexErr *lexer.Error
 		if errors.As(err, &lexErr) {
 			lexErr.File = f // report the path as the user wrote it

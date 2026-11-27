@@ -1,0 +1,22 @@
+struct Point:
+    X: int
+    Y: int
+
+struct Node:
+    Value: int
+    Next: ref Node
+
+func (p: ref Point) Move(dx: int, dy: int):
+    p.X += dx
+    p.Y += dy
+
+func (p: Point) Sum() -> int:
+    return p.X + p.Y
+
+func main():
+    p := Point(1, 2)
+    q := ref p
+    q.Move(10, 10)
+    n := ref Node(Value=p.Sum(), Next=None)
+    if n.Next is None:
+        print(deref q, n.Value)

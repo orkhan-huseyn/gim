@@ -40,11 +40,27 @@ type lowerer struct {
 	file    string // .gim path for errors and //line comments
 	imports []goast.Spec
 	fmtName string // local name of package fmt; "" until imported or needed
+	structs map[string]bool
+}
+
+// StructNames returns the names of the structs declared in files. File needs
+// them for the whole package to tell struct literals from calls.
+func StructNames(files ...*ast.File) map[string]bool {
+	names := map[string]bool{}
+	for _, f := range files {
+		for _, d := range f.Decls {
+			if s, ok := d.(*ast.StructDecl); ok {
+				names[s.Name.Name] = true
+			}
+		}
+	}
+	return names
 }
 
 // File lowers f to formatted Go source of package main. name is the .gim
-// path written in errors and //line comments.
-func File(f *ast.File, name string) (src []byte, err error) {
+// path written in errors and //line comments. structs are the struct names of
+// the package (see StructNames).
+func File(f *ast.File, name string, structs map[string]bool) (src []byte, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			e, ok := r.(*lexer.Error)
@@ -54,7 +70,7 @@ func File(f *ast.File, name string) (src []byte, err error) {
 			src, err = nil, e
 		}
 	}()
-	l := &lowerer{file: name}
+	l := &lowerer{file: name, structs: structs}
 	for _, im := range f.Imports {
 		l.importDecl(im)
 	}
@@ -123,7 +139,11 @@ func (l *lowerer) fmtPkg() string {
 func (l *lowerer) decl(d ast.Decl) goast.Decl {
 	switch d := d.(type) {
 	case *ast.FuncDecl:
-		return &goast.FuncDecl{Doc: l.line(d.Pos), Name: id(d.Name.Name), Type: l.funcType(d.Sig), Body: l.block(d.Body)}
+		g := &goast.FuncDecl{Doc: l.line(d.Pos), Name: id(d.Name.Name), Type: l.funcType(d.Sig), Body: l.block(d.Body)}
+		if d.Recv != nil {
+			g.Recv = &goast.FieldList{List: []*goast.Field{{Names: []*goast.Ident{id(d.Recv.Name.Name)}, Type: l.typ(d.Recv.Type)}}}
+		}
+		return g
 	case *ast.StructDecl:
 		st := &goast.StructType{Fields: &goast.FieldList{}}
 		for _, e := range d.Embeds {
@@ -190,6 +210,10 @@ func (l *lowerer) typ(t ast.Expr) goast.Expr {
 		return id(t.Name)
 	case *ast.SelectorExpr:
 		return &goast.SelectorExpr{X: l.typ(t.X), Sel: id(t.Sel.Name)}
+	case *ast.UnaryExpr:
+		if t.Op == "ref" {
+			return &goast.StarExpr{X: l.typ(t.X)}
+		}
 	case *ast.IndexExpr:
 		base, _ := t.X.(*ast.Ident)
 		switch {
