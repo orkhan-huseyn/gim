@@ -1,0 +1,201 @@
+package ast
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Sexp formats a Node or *File as an S-expression, for tests and debugging. A nil node is
+// "_". A File has one import or declaration per line.
+func Sexp(n any) string {
+	switch n := n.(type) {
+	case nil:
+		return "_"
+	case *Ident:
+		if n == nil {
+			return "_"
+		}
+		return n.Name
+	case *BasicLit:
+		return n.Value
+	case *UnaryExpr:
+		return list(n.Op, Sexp(n.X))
+	case *BinaryExpr:
+		return list(n.Op, Sexp(n.X), Sexp(n.Y))
+	case *NamedExpr:
+		return list(":=", Sexp(n.Name), Sexp(n.Value))
+	case *SelectorExpr:
+		return list(".", Sexp(n.X), Sexp(n.Sel))
+	case *IndexExpr:
+		return list("index", Sexp(n.X), exprs(n.Indices))
+	case *SliceExpr:
+		return list("slice", Sexp(n.X), Sexp(n.Lo), Sexp(n.Hi), Sexp(n.Cap))
+	case *CallExpr:
+		return list("call", Sexp(n.Fun), exprs(n.Args))
+	case *KeywordArg:
+		return list("=", Sexp(n.Name), Sexp(n.Value))
+	case *StarExpr:
+		return list("*", Sexp(n.X))
+	case *ListLit:
+		return list("list", exprs(n.Elts))
+	case *DictLit:
+		var kvs []string
+		for i := range n.Keys {
+			kvs = append(kvs, list(":", Sexp(n.Keys[i]), Sexp(n.Values[i])))
+		}
+		return list("dict", kvs...)
+	case *ListComp:
+		return list("listcomp", Sexp(n.Elt), comps(n.Clauses))
+	case *DictComp:
+		return list("dictcomp", Sexp(n.Key), Sexp(n.Value), comps(n.Clauses))
+	case *Lambda:
+		return list("lambda", params(n.Params), Sexp(n.Body))
+	case *FuncLit:
+		return list("func", params(n.Sig.Params), list("", exprs(n.Sig.Results)), block(n.Body))
+	case *FuncType:
+		return list("functype", list("", exprs(n.Params)), list("", exprs(n.Results)))
+
+	case *ExprStmt:
+		return Sexp(n.X)
+	case *AssignStmt:
+		return list(n.Op, group(n.Lhs), group(n.Rhs))
+	case *ReturnStmt:
+		return list("return", exprs(n.Results))
+	case *BranchStmt:
+		if n.Label == nil {
+			return list(n.Tok)
+		}
+		return list(n.Tok, Sexp(n.Label))
+	case *PassStmt:
+		return "pass"
+	case *IfStmt:
+		if n.Else == nil {
+			return list("if", Sexp(n.Cond), block(n.Body))
+		}
+		return list("if", Sexp(n.Cond), block(n.Body), block(n.Else))
+	case *WhileStmt:
+		return list("while", Sexp(n.Cond), block(n.Body))
+	case *ForStmt:
+		return list("for", idents(n.Targets), Sexp(n.Iter), block(n.Body))
+	case *MatchStmt:
+		var cs []string
+		for _, c := range n.Cases {
+			vals := "_"
+			if c.Values != nil {
+				vals = list("", exprs(c.Values))
+			}
+			cs = append(cs, list("case", vals, block(c.Body)))
+		}
+		return list("match", Sexp(n.Subject), strings.Join(cs, " "))
+	case *LabeledStmt:
+		return list("label", Sexp(n.Label), Sexp(n.Stmt))
+
+	case *VarDecl:
+		return list("var", Sexp(n.Name), Sexp(n.Type), Sexp(n.Value))
+	case *ConstDecl:
+		return list("const", Sexp(n.Name), Sexp(n.Type), Sexp(n.Value))
+	case *FuncDecl:
+		return list("func", Sexp(n.Name), params(n.Sig.Params), list("", exprs(n.Sig.Results)), block(n.Body))
+	case *StructDecl:
+		fields := []string{Sexp(n.Name), list("", exprs(n.Embeds))}
+		for _, f := range n.Fields {
+			if f.Tag == "" {
+				fields = append(fields, list("field", Sexp(f.Name), Sexp(f.Type)))
+			} else {
+				fields = append(fields, list("field", Sexp(f.Name), Sexp(f.Type), f.Tag))
+			}
+		}
+		return list("struct", fields...)
+	case *Import:
+		s := []string{fmt.Sprintf("%q", n.Path), Sexp(n.Alias)}
+		for _, in := range n.Names {
+			s = append(s, list("", Sexp(in.Name), Sexp(in.Alias)))
+		}
+		return list("import", s...)
+	case *File:
+		var lines []string
+		for _, im := range n.Imports {
+			lines = append(lines, Sexp(im))
+		}
+		for _, d := range n.Decls {
+			lines = append(lines, Sexp(d))
+		}
+		return strings.Join(lines, "\n")
+	}
+	panic(fmt.Sprintf("ast.Sexp: unexpected node %T", n))
+}
+
+// list makes "(head a b)", leaving out empty parts. An empty head makes "(a b)".
+func list(head string, parts ...string) string {
+	var s []string
+	if head != "" {
+		s = append(s, head)
+	}
+	for _, p := range parts {
+		if p != "" {
+			s = append(s, p)
+		}
+	}
+	return "(" + strings.Join(s, " ") + ")"
+}
+
+// exprs joins the expressions with spaces.
+func exprs(xs []Expr) string {
+	s := make([]string, len(xs))
+	for i, x := range xs {
+		s[i] = Sexp(x)
+	}
+	return strings.Join(s, " ")
+}
+
+// group is a single expression as is, or a list of several in parentheses.
+func group(xs []Expr) string {
+	if len(xs) == 1 {
+		return Sexp(xs[0])
+	}
+	return list("", exprs(xs))
+}
+
+func idents(ids []*Ident) string {
+	s := make([]string, len(ids))
+	for i, id := range ids {
+		s[i] = id.Name
+	}
+	return list("", s...)
+}
+
+func block(stmts []Stmt) string {
+	s := make([]string, len(stmts))
+	for i, st := range stmts {
+		s[i] = Sexp(st)
+	}
+	return list("block", s...)
+}
+
+func comps(cs []*Comp) string {
+	s := make([]string, len(cs))
+	for i, c := range cs {
+		if c.Targets == nil {
+			s[i] = list("if", Sexp(c.X))
+		} else {
+			s[i] = list("for", idents(c.Targets), Sexp(c.X))
+		}
+	}
+	return strings.Join(s, " ")
+}
+
+// params formats parameters as (a (b int) (* c int)).
+func params(ps []*Param) string {
+	s := make([]string, len(ps))
+	for i, p := range ps {
+		switch {
+		case p.Variadic:
+			s[i] = list("*", p.Name.Name, Sexp(p.Type))
+		case p.Type == nil:
+			s[i] = p.Name.Name
+		default:
+			s[i] = list("", p.Name.Name, Sexp(p.Type))
+		}
+	}
+	return list("", s...)
+}
