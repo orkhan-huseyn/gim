@@ -1,0 +1,396 @@
+# Gim grammar (Phase 1)
+
+This document defines the syntax that the Phase 1 lexer and parser accept.
+
+**Notation.** EBNF as in the Go specification: `|` alternation, `()` grouping,
+`[]` option (0 or 1), `{}` repetition (0 or more). `lower_case` names are
+tokens from the lexer. `CamelCase` names are productions. Text in quotes is a
+literal keyword or operator.
+
+**Scope.** Phase 1: imports, functions, variables, constants, control flow,
+structs, lists, dicts, closures, lambdas and comprehensions. Later phases add:
+receivers, `ref`/`deref`, interfaces, generic declarations, channels, `go`,
+`defer`, `select`, type switches, type assertions, tuple values, `mut` and
+decorators. Their keywords are reserved now (§1.5).
+
+---
+
+## 1. Lexical structure
+
+### 1.1 Source text
+- Source is UTF-8.
+- A comment starts with `#` and ends at the end of the line.
+
+### 1.2 Lines and indentation
+- The lexer makes a `newline` token at the end of each logical line.
+- Indentation uses spaces only. A tab in indentation is an error. `gim fmt`
+  uses 4 spaces.
+- The lexer keeps a stack of indentation widths. When a line is more indented
+  than the top of the stack, the lexer makes an `indent` token. When a line is
+  less indented, it makes one `dedent` token for each width it pops. The new
+  width must be on the stack, or the lexer shows an error.
+- Blank lines and lines that contain only a comment make no tokens.
+- There is no backslash line continuation. Use brackets.
+- At the end of the file, the lexer makes `newline` (if needed), then a
+  `dedent` for each open indentation level, then `eof`.
+
+### 1.3 Brackets and the closure block rule
+Inside `(`, `[` or `{`, a line break makes no tokens. Indentation is not
+significant there. This is the same as Python.
+
+Exception: **the closure block rule.** A function literal can have a block
+inside brackets:
+
+```python
+http.HandleFunc("/", func(w: http.ResponseWriter, r: ref http.Request):
+    fmt.Fprintln(w, "hi")
+)
+```
+
+The lexer keeps a stack of modes. Each mode is *block* or *bracket*. The file
+starts in block mode.
+
+1. An opening bracket pushes a bracket mode. The matching closing bracket pops
+   it.
+2. In bracket mode, a `:` that is the last token on its line (a comment can
+   follow it) pushes a new block mode. The *base width* of the new mode is the
+   indentation of the line that contains the `:`. The lexer makes `newline`.
+   The next non-blank line must be indented more than the base width. The
+   lexer makes `indent` for it.
+3. In this block mode, the lexer makes `newline`, `indent` and `dedent` as in
+   §1.2.
+4. When a line has an indentation equal to or less than the base width, the
+   lexer makes `newline`, then `dedent` tokens to close all open levels of
+   this block mode, then pops the mode. The tokens on that line continue in
+   the bracket mode.
+
+Thus, inside brackets, a `:` at the end of a line always starts a block. A
+dict literal must put each value on the same line as its key:
+`{"a": 1}`, not `{"a":` followed by `1` on the next line.
+
+Tokens for the example above:
+
+```
+ident . ident ( string , func ( ident : ... ) : newline
+indent ident . ident ( ident , string ) newline dedent )
+```
+
+### 1.4 Identifiers
+Same as Go: a letter or `_`, then letters, digits and `_`. Letters are Unicode
+letters.
+
+### 1.5 Keywords
+
+```
+and       as        break     case      chan      const     continue
+defer     deref     elif      else      for       from      func
+go        goto      if        import    in        interface is
+match     mut       not       or        pass      ref       return
+select    struct    var       while     True      False     None
+```
+
+`chan`, `defer`, `deref`, `go`, `goto`, `interface`, `mut`, `ref` and `select`
+are reserved for Phase 2. Built-in names such as `print`, `len`, `range`,
+`list`, `dict`, `str` and `cap` are identifiers, not keywords.
+
+### 1.6 Operators and punctuation
+
+```
++    -    *    /    //   %    &    |    ^    <<   >>   &^
++=   -=   *=   /=   //=  %=   &=   |=   ^=   <<=  >>=  &^=
+==   !=   <    <=   >    >=   =    :=   ->   @
+(    )    [    ]    {    }    ,    :    .
+```
+
+`<-` is reserved for Phase 2. The lexer uses the longest match. For example,
+`//=` is one token.
+
+### 1.7 Literals
+- **Integers:** Go syntax. Decimal, `0x`, `0o` and `0b`, with `_` between
+  digits. A decimal integer cannot start with `0` (except `0` itself).
+- **Floats:** Go syntax, including hexadecimal floats. There are no imaginary
+  literals in Phase 1.
+- **Strings:** `"..."` and `'...'` are the same. They use Go escape sequences.
+  `r"..."` and `r'...'` are raw strings. Triple-quoted strings (`"""..."""`,
+  `'''...'''`, and the same with `r`) can span lines.
+- **f-strings:** `f"..."` (and the other quote forms). `{Expression}` puts in
+  a value. `{Expression:spec}` adds a format spec, for example `{x:.2f}`.
+  `{{` and `}}` are literal braces. The lexer tokenizes the expression
+  recursively. The expression cannot contain the quote character of the
+  f-string.
+
+---
+
+## 2. Source files and imports
+
+```ebnf
+SourceFile   = { newline } { ImportDecl } { TopLevelDecl } eof .
+
+ImportDecl   = "import" ImportPath [ "as" identifier ] newline
+             | "from" ImportPath "import" ImportNames newline .
+ImportPath   = DottedName | string_lit .
+DottedName   = identifier { "." identifier } .
+ImportNames  = ImportName { "," ImportName }
+             | "(" ImportName { "," ImportName } [ "," ] ")" .
+ImportName   = identifier [ "as" identifier ] .
+
+TopLevelDecl = FuncDecl | StructDecl | VarDecl newline | ConstDecl newline .
+```
+
+- `import net.http` imports the Go path `net/http` and binds `http`.
+- `import "github.com/x/y" as y` imports any Go path.
+- All imports come before other declarations, as in Go.
+
+---
+
+## 3. Declarations
+
+```ebnf
+FuncDecl   = "func" identifier Signature Block .
+Signature  = Parameters [ "->" Result ] .
+Parameters = "(" [ Param { "," Param } [ "," ] ] ")" .
+Param      = [ "*" ] identifier ":" Type .
+Result     = Type | "(" Type { "," Type } [ "," ] ")" .
+
+StructDecl = "struct" identifier [ "(" TypeName { "," TypeName } ")" ] ":"
+             newline indent FieldDecl { FieldDecl } dedent .
+FieldDecl  = identifier ":" Type [ Tag ] newline
+           | "pass" newline .
+Tag        = "@" identifier "(" string_lit ")" .
+
+VarDecl    = "var" identifier ":" Type [ "=" Expression ]
+           | "var" identifier "=" Expression .
+ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
+```
+
+- Only the last parameter can be variadic (`*xs: T`).
+- `-> (int, error)` declares multiple results.
+- The names in `struct Dog(Animal):` are embedded fields.
+- The only tag name is `tag`: `Name: str @tag('json:"name"')`.
+- An empty struct has one `pass` line.
+
+---
+
+## 4. Types
+
+```ebnf
+Type      = TypeName [ TypeArgs ] | FuncType | "(" Type ")" .
+TypeName  = identifier [ "." identifier ] .
+TypeArgs  = "[" TypeArg { "," TypeArg } [ "," ] "]" .
+TypeArg   = Type | Expression .
+FuncType  = "func" "(" [ ParamType { "," ParamType } [ "," ] ] ")" [ "->" Result ] .
+ParamType = [ "*" ] Type .
+```
+
+- `list[T]`, `dict[K, V]` and `array[T, N]` are type names with type
+  arguments. The `N` of `array` is a constant expression.
+- `str`, `int`, `float64` and the other basic types are identifiers.
+
+---
+
+## 5. Statements
+
+```ebnf
+Block        = ":" newline indent Statement { Statement } dedent .
+
+Statement    = SimpleStmt EOS | CompoundStmt .
+EOS          = newline | (* nothing, when the previous token is dedent *) .
+
+SimpleStmt   = ExprStmt | ShortVarDecl | Assignment | AugAssignment
+             | VarDecl | ConstDecl | ReturnStmt | BreakStmt | ContinueStmt
+             | "pass" .
+ExprStmt     = Expression .
+ShortVarDecl = ExpressionList ":=" ExpressionList .
+Assignment   = ExpressionList "=" ExpressionList .
+AugAssignment = Expression AugOp Expression .
+AugOp        = "+=" | "-=" | "*=" | "/=" | "//=" | "%=" | "&=" | "|="
+             | "^=" | "<<=" | ">>=" | "&^=" .
+ReturnStmt   = "return" [ ExpressionList ] .
+BreakStmt    = "break" [ identifier ] .
+ContinueStmt = "continue" [ identifier ] .
+
+CompoundStmt = IfStmt | WhileStmt | ForStmt | MatchStmt | LabeledStmt .
+IfStmt       = "if" Expression Block { "elif" Expression Block } [ "else" Block ] .
+WhileStmt    = "while" Expression Block .
+ForStmt      = "for" ForTargets "in" Expression Block .
+ForTargets   = identifier [ "," identifier ] .
+MatchStmt    = "match" [ Expression ] ":" newline indent CaseClause { CaseClause } dedent .
+CaseClause   = "case" ( "_" | CaseValue { "|" CaseValue } ) Block .
+CaseValue    = BitXor .
+LabeledStmt  = identifier ":" ( ForStmt | WhileStmt | MatchStmt ) .
+
+ExpressionList = Expression { "," Expression } .
+```
+
+- **EOS:** A simple statement that ends with a function literal ends with the
+  literal's `dedent`. Thus, it needs no `newline`:
+
+  ```python
+  double := func(x: int) -> int:
+      return x * 2
+  print(double(21))
+  ```
+
+- The left side of `:=` must be identifiers. The left side of `=` and of
+  `AugOp` must be assignable. The parser accepts expressions there. A later
+  check verifies them.
+- `ForTargets` can be `_`. `for i in range(n)`, `for i, v in enumerate(xs)` and
+  `for k, v in m.items()` are ordinary `ForStmt`s. Lowering handles them.
+- `match` without a subject is the Go `switch` with no tag. Each case then
+  has one `Expression`, which is a condition (for example `case x > 0:`). `|`
+  does not separate values there.
+- In `case`, `|` separates values. A case value is parsed at the `BitXor`
+  level, so a bitwise or needs parentheses: `case (a | b):`.
+- A label can only be on a loop or a `match`. `goto` comes in Phase 2.
+- There are no one-line blocks. `if x: return` is an error. The block always
+  starts on a new line.
+
+---
+
+## 6. Expressions
+
+### 6.1 Precedence
+From lowest to highest. This is the Python order. Lowering adds Go
+parentheses where Go has a different order.
+
+| Level | Operators | Associativity |
+|---|---|---|
+| 1 | `->` (lambda) | right |
+| 2 | `or` | left |
+| 3 | `and` | left |
+| 4 | `not` (unary) | — |
+| 5 | `==` `!=` `<` `<=` `>` `>=` `in` `not in` `is` `is not` | none |
+| 6 | `\|` | left |
+| 7 | `^` | left |
+| 8 | `&` `&^` | left |
+| 9 | `<<` `>>` | left |
+| 10 | `+` `-` | left |
+| 11 | `*` `/` `//` `%` | left |
+| 12 | `-` `+` `^` (unary) | — |
+| 13 | `.x` `[i]` `(args)` | left |
+
+Comparisons do not chain. `a < b < c` is a syntax error, because Python and Go
+give it different meanings.
+
+### 6.2 Productions
+
+```ebnf
+Expression = Lambda | OrExpr .
+OrExpr     = AndExpr { "or" AndExpr } .
+AndExpr    = NotExpr { "and" NotExpr } .
+NotExpr    = "not" NotExpr | Comparison .
+Comparison = BitOr [ CompOp BitOr ] .
+CompOp     = "==" | "!=" | "<" | "<=" | ">" | ">="
+           | "in" | "not" "in" | "is" | "is" "not" .
+BitOr      = BitXor { "|" BitXor } .
+BitXor     = BitAnd { "^" BitAnd } .
+BitAnd     = Shift { ( "&" | "&^" ) Shift } .
+Shift      = Sum { ( "<<" | ">>" ) Sum } .
+Sum        = Term { ( "+" | "-" ) Term } .
+Term       = Unary { ( "*" | "/" | "//" | "%" ) Unary } .
+Unary      = ( "-" | "+" | "^" ) Unary | Primary .
+
+Primary    = Operand { Selector | Index | Call } .
+Selector   = "." identifier .
+Index      = "[" ( Slice | TypeArg { "," TypeArg } [ "," ] ) "]" .
+Slice      = [ Expression ] ":" [ Expression ] [ "," "cap" "=" Expression ] .
+Call       = "(" [ Argument { "," Argument } [ "," ] ] ")" .
+Argument   = Expression | "*" Expression | identifier "=" Expression .
+
+Operand    = Literal | identifier | "(" Expression ")" | NamedExpr
+           | ListLit | DictLit | ListComp | DictComp | FuncLit .
+NamedExpr  = "(" identifier ":=" Expression ")" .
+Literal    = int_lit | float_lit | string_lit | fstring_lit
+           | "True" | "False" | "None" .
+```
+
+- `is` and `is not` compare with `None` only. A later check verifies this.
+- `NamedExpr` is valid only in the condition of `if`, `elif`, `while` and
+  `match`. It becomes the Go init statement: `if (v := f()) > 0:` becomes
+  `if v := f(); v > 0 {`.
+- `Index` is also used for type arguments: `list[int]()` and
+  `heapq.NewHeapByKey[User](...)`. The resolver decides whether the arguments
+  are values or types.
+- `identifier "=" Expression` in a call is a keyword argument. Only struct
+  literals accept it. A later check verifies this.
+
+### 6.3 List and dict literals
+
+```ebnf
+ListLit  = "[" [ Expression { "," Expression } [ "," ] ] "]" .
+DictLit  = "{" [ KeyValue { "," KeyValue } [ "," ] ] "}" .
+KeyValue = Expression ":" Expression .
+```
+
+An empty literal (`[]` or `{}`) needs a target type, for example
+`var m: dict[str, int] = {}`. Otherwise, write `dict[str, int]()`.
+
+### 6.4 Comprehensions
+
+```ebnf
+ListComp = "[" Expression CompFor { CompFor | CompIf } "]" .
+DictComp = "{" Expression ":" Expression CompFor { CompFor | CompIf } "}" .
+CompFor  = "for" ForTargets "in" OrExpr .
+CompIf   = "if" OrExpr .
+```
+
+- The parser reads the first expression, then looks at the next token. `for`
+  makes a comprehension. `,` or `]` makes a list literal.
+- `CompFor` and `CompIf` use `OrExpr`, so a lambda in these positions needs
+  parentheses.
+
+### 6.5 Lambdas
+
+```ebnf
+Lambda       = LambdaParams "->" Expression .
+LambdaParams = identifier
+             | "(" [ LambdaParam { "," LambdaParam } [ "," ] ] ")" .
+LambdaParam  = identifier [ ":" Type ] .
+```
+
+- The body is one expression. `->` is right-associative, so
+  `x -> y -> x + y` is a lambda that returns a lambda.
+- **Disambiguation.** An identifier followed by `->` starts a lambda. For `(`,
+  the parser finds the matching `)`. If the next token is `->`, the
+  parenthesized part is a lambda parameter list. Otherwise it is an
+  expression. In an expression, `->` can follow `)` only in `func(...) -> T`,
+  and that form starts with `func`. Thus, the rule has no conflicts.
+- A body cannot be an assignment. For statements, use a function literal.
+
+### 6.6 Function literals
+
+```ebnf
+FuncLit = "func" Signature Block .
+```
+
+- In expression position, `func(` always starts a function literal, never a
+  function type. (A function type as a type argument in an expression, as in
+  `list[func(int) -> str]()`, comes later.)
+- Inside brackets, the block follows the closure block rule (§1.3).
+
+---
+
+## 7. Decisions to review
+
+| # | Subject | Decision in this grammar |
+|---|---|---|
+| 1 | Indentation | Spaces only. A tab in indentation is an error. |
+| 2 | One-line blocks | Not allowed. A block always starts on a new line. |
+| 3 | `:` at end of line inside brackets | Always starts a closure block (§1.3). |
+| 4 | Chained comparisons | Syntax error. |
+| 5 | Operator precedence | Python order. Lowering adds parentheses for Go. |
+| 6 | `&^` precedence | Same as `&`. |
+| 7 | Bitwise not | `^x`, as in Go. There is no `~`. |
+| 8 | `if` with init | Only with a parenthesized `NamedExpr`. |
+| 9 | Dotted imports | `import net.http` means the Go path `net/http`. |
+| 10 | Labels | Only on loops and `match`. |
+
+## 8. Open questions
+
+1. **Package name.** Go needs a `package` clause. Proposal: the package name is
+   the directory name, and a directory with `func main` is package `main`.
+2. **Rune literals.** `'a'` is a string, as in Python. Proposal: `rune("a")`
+   for a rune constant.
+3. **Conditional expression.** Python has `a if c else b`. Go has no
+   equivalent. Should Phase 1 include it?
+4. **Named results and multiple variables in one `var`.** Not in Phase 1.
