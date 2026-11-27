@@ -1,0 +1,106 @@
+package lower
+
+import (
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/orkhan-huseyn/gim/internal/parser"
+)
+
+var update = flag.Bool("update", false, "rewrite the .go.golden files")
+
+func lowerSrc(name string, src []byte) (string, error) {
+	f, err := parser.ParseFile(name, src)
+	if err != nil {
+		return "", err
+	}
+	out, err := File(f, name)
+	return string(out), err
+}
+
+// TestGolden lowers testdata/*.gim and compares with the .go.golden files.
+// Run go test ./internal/lower -update to rewrite them.
+func TestGolden(t *testing.T) {
+	files, _ := filepath.Glob("testdata/*.gim")
+	if len(files) == 0 {
+		t.Fatal("no testdata")
+	}
+	for _, path := range files {
+		src, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := lowerSrc(filepath.Base(path), src)
+		if err != nil {
+			t.Errorf("%s: %v", path, err)
+			continue
+		}
+		golden := strings.TrimSuffix(path, ".gim") + ".go.golden"
+		if *update {
+			os.WriteFile(golden, []byte(got), 0o644)
+			continue
+		}
+		want, err := os.ReadFile(golden)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != string(want) {
+			t.Errorf("%s: output differs from %s\n%s", path, golden, got)
+		}
+	}
+}
+
+func TestExprs(t *testing.T) {
+	cases := []struct{ src, want string }{
+		{"a + b * c", "a + (b * c)"},
+		{"(a + b) * c", "(a + b) * c"},
+		{"a and not b or c", "(a && (!b)) || c"},
+		{"a // b", "a / b"},
+		{"p is None", "p == nil"},
+		{"p is not None", "p != nil"},
+		{"True", "true"},
+		{"-x.y", "-x.y"},
+		{"(a + b).c", "(a + b).c"},
+		{"xs[1:3, cap=4]", "xs[1:3:4]"},
+		{"xs[:]", "xs[:]"},
+		{"f(*xs)", "f(xs...)"},
+		{"m[K, V]", "m[K, V]"},
+		{`'it\'s "q"'`, `"it's \"q\""`},
+		{`r"\d+"`, `"\\d+"`},
+		{"\"\"\"a\nb\"\"\"", `"a\nb"`},
+		{`"\x41é\t"`, `"Aé\t"`},
+	}
+	for _, c := range cases {
+		got, err := lowerSrc("t.gim", []byte("func f():\n    x := "+c.src+"\n"))
+		if err != nil {
+			t.Errorf("%q: %v", c.src, err)
+			continue
+		}
+		line := got[strings.Index(got, "x := ")+5:]
+		if line = line[:strings.Index(line, "\n")]; line != c.want {
+			t.Errorf("%q: got %s, want %s", c.src, line, c.want)
+		}
+	}
+}
+
+func TestErrors(t *testing.T) {
+	cases := []struct{ src, want string }{
+		{"func f():\n    x := [1]\n", "t.gim:2:10: ListLit is not supported yet"},
+		{"func f():\n    x := a in b\n", "t.gim:2:12: the in operator is not supported yet"},
+		{"func f():\n    for x in xs:\n        pass\n", "t.gim:2:5: this for loop needs type information"},
+		{"func f():\n    p := P(X=1)\n", "t.gim:2:12: keyword arguments are not supported yet"},
+		{"func f():\n    f(*a, b)\n", "t.gim:2:7: a *spread argument must be the last argument"},
+		{"from a import B\n", "t.gim:1:1: from-imports are not supported yet"},
+		{"func f(x: func(int)):\n    pass\n", "t.gim:1:11: this type is not supported yet"},
+		{"func f():\n    print(f\"{x}\")\n", "t.gim:2:11: BasicLit is not supported yet"},
+	}
+	for _, c := range cases {
+		_, err := lowerSrc("t.gim", []byte(c.src))
+		if err == nil || !strings.HasPrefix(err.Error(), c.want) {
+			t.Errorf("%q: error = %v, want prefix %q", c.src, err, c.want)
+		}
+	}
+}

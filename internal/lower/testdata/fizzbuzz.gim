@@ -1,0 +1,17 @@
+# FizzBuzz exercises functions, loops, if/elif/else and print.
+func label(i: int) -> str:
+    if i % 15 == 0:
+        return "FizzBuzz"
+    elif i % 3 == 0:
+        return "Fizz"
+    elif i % 5 == 0:
+        return 'Buzz'
+    return ""
+
+func main():
+    for i in range(1, 16):
+        s := label(i)
+        if s == "":
+            print(i)
+        else:
+            print(s)
