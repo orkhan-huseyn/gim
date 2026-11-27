@@ -1,0 +1,137 @@
+package parser
+
+import (
+	"strings"
+
+	"github.com/orkhan-huseyn/gim/internal/ast"
+	"github.com/orkhan-huseyn/gim/internal/lexer"
+)
+
+// ParseFile parses a Gim source file. file is the name used in errors.
+func ParseFile(file string, src []byte) (f *ast.File, err error) {
+	p, err := newParser(file, src)
+	if err != nil {
+		return nil, err
+	}
+	defer catch(&err)
+	f = &ast.File{}
+	for p.is("import") || p.is("from") {
+		f.Imports = append(f.Imports, p.importDecl())
+	}
+	for p.tok().Kind != lexer.EOF {
+		f.Decls = append(f.Decls, p.topDecl())
+	}
+	return f, nil
+}
+
+func (p *parser) importDecl() *ast.Import {
+	im := &ast.Import{Pos: p.pos()}
+	if p.got("import") {
+		im.Path = p.importPath()
+		if p.got("as") {
+			im.Alias = p.ident()
+		}
+	} else {
+		p.expect("from")
+		im.Path = p.importPath()
+		p.expect("import")
+		paren := p.got("(")
+		for {
+			in := &ast.ImportName{Pos: p.pos(), Name: p.ident()}
+			if p.got("as") {
+				in.Alias = p.ident()
+			}
+			im.Names = append(im.Names, in)
+			if !p.got(",") || paren && p.is(")") {
+				break
+			}
+		}
+		if paren {
+			p.expect(")")
+		}
+	}
+	p.expectNewline()
+	return im
+}
+
+// importPath parses a DottedName (net.http means "net/http") or a string.
+func (p *parser) importPath() string {
+	t := p.tok()
+	if t.Kind == lexer.String {
+		p.next()
+		body := t.Text[1 : len(t.Text)-1]
+		// shortcut: no escape decoding; import paths never need escapes.
+		if t.Text[0] != t.Text[len(t.Text)-1] || body == "" || strings.ContainsAny(body, "\\\"'\n") {
+			p.errorf(t, "invalid import path %s", t.Text)
+		}
+		return body
+	}
+	parts := []string{p.ident().Name}
+	for p.got(".") {
+		parts = append(parts, p.ident().Name)
+	}
+	return strings.Join(parts, "/")
+}
+
+func (p *parser) topDecl() ast.Decl {
+	t := p.tok()
+	switch {
+	case isOp(t, "func"):
+		p.next()
+		d := &ast.FuncDecl{Pos: pos(t), Name: p.ident(), Sig: p.signature()}
+		d.Body = p.block()
+		return d
+	case isOp(t, "struct"):
+		return p.structDecl()
+	case isOp(t, "var"):
+		d := p.varDecl()
+		p.expectNewline()
+		return d
+	case isOp(t, "const"):
+		d := p.constDecl()
+		p.expectNewline()
+		return d
+	case isOp(t, "import") || isOp(t, "from"):
+		p.errorf(t, "imports must come before other declarations")
+	}
+	p.errorf(t, "expected declaration, found %s", describe(t))
+	return nil
+}
+
+func (p *parser) structDecl() ast.Decl {
+	d := &ast.StructDecl{Pos: pos(p.expect("struct")), Name: p.ident()}
+	if p.got("(") {
+		for !p.is(")") {
+			d.Embeds = append(d.Embeds, p.typ())
+			if !p.got(",") {
+				break
+			}
+		}
+		p.expect(")")
+	}
+	p.openBlock()
+	for !p.got(lexer.Dedent) {
+		if p.got("pass") {
+			p.expectNewline()
+			continue
+		}
+		f := &ast.Field{Pos: p.pos(), Name: p.ident()}
+		p.expect(":")
+		f.Type = p.typ()
+		if p.is("@") {
+			at := p.next()
+			if name := p.ident(); name.Name != "tag" {
+				p.errorf(at, "unknown field decorator @%s; only @tag is allowed", name.Name)
+			}
+			p.expect("(")
+			if p.tok().Kind != lexer.String {
+				p.errorf(p.tok(), "expected tag string, found %s", describe(p.tok()))
+			}
+			f.Tag = p.next().Text
+			p.expect(")")
+		}
+		p.expectNewline()
+		d.Fields = append(d.Fields, f)
+	}
+	return d
+}

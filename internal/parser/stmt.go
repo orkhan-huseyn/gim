@@ -1,0 +1,227 @@
+package parser
+
+import (
+	"github.com/orkhan-huseyn/gim/internal/ast"
+	"github.com/orkhan-huseyn/gim/internal/lexer"
+)
+
+var augOps = map[string]bool{
+	"+=": true, "-=": true, "*=": true, "/=": true, "//=": true, "%=": true,
+	"&=": true, "|=": true, "^=": true, "<<=": true, ">>=": true, "&^=": true,
+}
+
+// openBlock parses ":" newline indent.
+func (p *parser) openBlock() {
+	p.expect(":")
+	if !p.got(lexer.Newline) {
+		p.errorf(p.tok(), "expected newline after ':', found %s; a block starts on a new line", describe(p.tok()))
+	}
+	if !p.got(lexer.Indent) {
+		p.errorf(p.tok(), "expected an indented block, found %s", describe(p.tok()))
+	}
+}
+
+// block parses a Block (docs/grammar.md §5).
+func (p *parser) block() []ast.Stmt {
+	p.openBlock()
+	var body []ast.Stmt
+	for !p.got(lexer.Dedent) {
+		body = append(body, p.stmt())
+	}
+	return body
+}
+
+func (p *parser) expectNewline() {
+	if !p.got(lexer.Newline) {
+		p.errorf(p.tok(), "expected newline, found %s", describe(p.tok()))
+	}
+}
+
+// eos ends a simple statement: a newline, or nothing after a dedent (a
+// statement that ends with a function literal).
+func (p *parser) eos() {
+	if p.i > 0 && p.toks[p.i-1].Kind == lexer.Dedent {
+		return
+	}
+	p.expectNewline()
+}
+
+func (p *parser) stmt() ast.Stmt {
+	t := p.tok()
+	switch {
+	case isOp(t, "if"):
+		return p.ifStmt()
+	case isOp(t, "while"):
+		s := &ast.WhileStmt{Pos: pos(p.next())}
+		s.Cond = p.expr()
+		s.Body = p.block()
+		return s
+	case isOp(t, "for"):
+		s := &ast.ForStmt{Pos: pos(p.next())}
+		s.Targets = p.forTargets()
+		p.expect("in")
+		s.Iter = p.expr()
+		s.Body = p.block()
+		return s
+	case isOp(t, "match"):
+		return p.matchStmt()
+	case t.Kind == lexer.Ident && isOp(p.peek(1), ":") &&
+		(isOp(p.peek(2), "for") || isOp(p.peek(2), "while") || isOp(p.peek(2), "match")):
+		label := p.ident()
+		p.next()
+		return &ast.LabeledStmt{Pos: label.Pos, Label: label, Stmt: p.stmt()}
+	case t.Kind == lexer.Indent:
+		p.errorf(t, "unexpected indent")
+	}
+	s := p.simpleStmt()
+	p.eos()
+	return s
+}
+
+func (p *parser) simpleStmt() ast.Stmt {
+	t := p.tok()
+	switch {
+	case isOp(t, "pass"):
+		p.next()
+		return &ast.PassStmt{Pos: pos(t)}
+	case isOp(t, "return"):
+		p.next()
+		s := &ast.ReturnStmt{Pos: pos(t)}
+		if k := p.tok().Kind; k != lexer.Newline && k != lexer.Dedent && k != lexer.EOF {
+			s.Results = p.exprList()
+		}
+		return s
+	case isOp(t, "break") || isOp(t, "continue"):
+		p.next()
+		s := &ast.BranchStmt{Pos: pos(t), Tok: t.Text}
+		if p.tok().Kind == lexer.Ident {
+			s.Label = p.ident()
+		}
+		return s
+	case isOp(t, "var"):
+		return p.varDecl()
+	case isOp(t, "const"):
+		return p.constDecl()
+	}
+	lhs := p.exprList()
+	op := p.tok()
+	if !isOp(op, ":=") && !isOp(op, "=") && !(op.Kind == lexer.Op && augOps[op.Text]) {
+		if len(lhs) > 1 {
+			p.errorf(op, "expected := or =, found %s", describe(op))
+		}
+		return &ast.ExprStmt{Pos: pos(t), X: lhs[0]}
+	}
+	p.next()
+	rhs := p.exprList()
+	switch {
+	case augOps[op.Text] && (len(lhs) != 1 || len(rhs) != 1):
+		p.errorf(op, "%s needs one target and one value", op.Text)
+	case op.Text == ":=":
+		for _, x := range lhs {
+			if _, ok := x.(*ast.Ident); !ok {
+				p.errorf(op, "the left side of := must be names")
+			}
+		}
+	}
+	return &ast.AssignStmt{Pos: pos(t), Lhs: lhs, Op: op.Text, Rhs: rhs}
+}
+
+func (p *parser) exprList() []ast.Expr {
+	xs := []ast.Expr{p.expr()}
+	for p.got(",") {
+		xs = append(xs, p.expr())
+	}
+	return xs
+}
+
+// ifStmt parses if or elif. An elif becomes an IfStmt inside Else.
+func (p *parser) ifStmt() ast.Stmt {
+	s := &ast.IfStmt{Pos: pos(p.next())}
+	s.Cond = p.expr()
+	s.Body = p.block()
+	switch {
+	case p.is("elif"):
+		s.Else = []ast.Stmt{p.ifStmt()}
+	case p.got("else"):
+		s.Else = p.block()
+	}
+	return s
+}
+
+func (p *parser) matchStmt() ast.Stmt {
+	s := &ast.MatchStmt{Pos: pos(p.next())}
+	if !p.is(":") {
+		s.Subject = p.expr()
+	}
+	p.openBlock()
+	for !p.got(lexer.Dedent) {
+		c := &ast.CaseClause{Pos: pos(p.expect("case"))}
+		switch t := p.tok(); {
+		case t.Kind == lexer.Ident && t.Text == "_" && isOp(p.peek(1), ":"):
+			p.next() // case _ is the default case; Values stays nil
+		case s.Subject == nil:
+			c.Values = []ast.Expr{p.expr()}
+		default:
+			// "|" separates values, so values are parsed above the "|" level.
+			c.Values = []ast.Expr{p.binary(bitXorLevel)}
+			for p.got("|") {
+				c.Values = append(c.Values, p.binary(bitXorLevel))
+			}
+		}
+		c.Body = p.block()
+		s.Cases = append(s.Cases, c)
+	}
+	return s
+}
+
+// signature parses Parameters [ "->" Result ].
+func (p *parser) signature() *ast.Signature {
+	sig := &ast.Signature{}
+	p.expect("(")
+	for !p.is(")") {
+		prm := &ast.Param{Pos: p.pos()}
+		prm.Variadic = p.got("*")
+		prm.Name = p.ident()
+		p.expect(":")
+		prm.Type = p.typ()
+		sig.Params = append(sig.Params, prm)
+		if !p.got(",") {
+			break
+		}
+	}
+	p.expect(")")
+	if p.got("->") {
+		sig.Results = p.result()
+	}
+	return sig
+}
+
+func (p *parser) funcLit() ast.Expr {
+	t := p.expect("func")
+	sig := p.signature()
+	return &ast.FuncLit{Pos: pos(t), Sig: sig, Body: p.block()}
+}
+
+// varDecl parses var Name: Type [= Value] or var Name = Value.
+func (p *parser) varDecl() *ast.VarDecl {
+	d := &ast.VarDecl{Pos: pos(p.expect("var")), Name: p.ident()}
+	if p.got(":") {
+		d.Type = p.typ()
+	}
+	if d.Type == nil || p.is("=") {
+		p.expect("=")
+		d.Value = p.expr()
+	}
+	return d
+}
+
+// constDecl parses const Name[: Type] = Value.
+func (p *parser) constDecl() *ast.ConstDecl {
+	d := &ast.ConstDecl{Pos: pos(p.expect("const")), Name: p.ident()}
+	if p.got(":") {
+		d.Type = p.typ()
+	}
+	p.expect("=")
+	d.Value = p.expr()
+	return d
+}

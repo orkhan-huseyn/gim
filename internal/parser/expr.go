@@ -138,6 +138,8 @@ func (p *parser) operand() ast.Expr {
 		return p.listLit()
 	case isOp(t, "{"):
 		return p.dictLit()
+	case isOp(t, "func"):
+		return p.funcLit()
 	}
 	p.errorf(t, "expected expression, found %s", describe(t))
 	return nil
