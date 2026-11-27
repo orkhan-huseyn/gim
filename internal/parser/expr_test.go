@@ -35,6 +35,14 @@ func TestExpr(t *testing.T) {
 		{"^a", "(^ a)"},
 		{"-x.y", "(- (. x y))"},
 
+		// ref and deref
+		{"ref x", "(ref x)"},
+		{"deref p.Next", "(deref (. p Next))"},
+		{"ref Node(Value=1)", "(ref (call Node (= Value 1)))"},
+		{"deref deref pp", "(deref (deref pp))"},
+		{"deref p + 1", "(+ (deref p) 1)"},
+		{"list[ref Node]()", "(call (index list (ref Node)))"},
+
 		// comparisons
 		{"x in xs", "(in x xs)"},
 		{"x not in xs", "(not in x xs)"},

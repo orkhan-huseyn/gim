@@ -48,7 +48,8 @@ type (
 		Value string
 	}
 
-	// UnaryExpr is -x, +x, ^x or not x.
+	// UnaryExpr is -x, +x, ^x, not x, ref x or deref x. As a type, ref T is
+	// also a UnaryExpr.
 	UnaryExpr struct {
 		Pos
 		Op string
@@ -279,9 +280,10 @@ type (
 		Value Expr
 	}
 
-	// FuncDecl is a top-level function.
+	// FuncDecl is a top-level function, or a method when Recv is not nil.
 	FuncDecl struct {
 		Pos
+		Recv *Param
 		Name *Ident
 		Sig  *Signature
 		Body []Stmt

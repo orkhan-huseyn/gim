@@ -109,6 +109,15 @@ func TotalArea(*shapes: Shape) -> float64:
 
 func divmod(a: int, b: int) -> (int, int):
     return a // b, a % b
+
+struct Node:
+    Next: ref Node
+
+func (r: ref Rect) Scale(f: float64):
+    r.W *= f
+
+func (n: pkg.Node) Get() -> ref ref int:
+    return None
 `
 	want := `(import "fmt" _)
 (import "net/http" _)
@@ -120,7 +129,10 @@ func divmod(a: int, b: int) -> (int, int):
 (struct Point (Base) (field X float64) (field Name str 'json:"name"'))
 (struct Empty ())
 (func TotalArea ((* shapes Shape)) (float64) (block (return 0.0)))
-(func divmod ((a int) (b int)) (int int) (block (return (// a b) (% a b))))`
+(func divmod ((a int) (b int)) (int int) (block (return (// a b) (% a b))))
+(struct Node () (field Next (ref Node)))
+(method ((r (ref Rect))) Scale ((f float64)) () (block (*= (. r W) f)))
+(method ((n (. pkg Node))) Get () ((ref (ref int))) (block (return None)))`
 	f, err := ParseFile("t.gim", []byte(src))
 	if err != nil {
 		t.Fatal(err)
@@ -144,6 +156,8 @@ func TestFileErrors(t *testing.T) {
 		{"struct P:\n    X: int @json('x')\n", "t.gim:2:12: unknown field decorator @json"},
 		{"import \"\"\n", `t.gim:1:8: invalid import path ""`},
 		{"func f(x):\n    pass\n", `t.gim:1:9: expected :, found ")"`},
+		{"func (r) F():\n    pass\n", `t.gim:1:8: expected :, found ")"`},
+		{"func (r: T):\n    pass\n", `t.gim:1:12: expected name, found ":"`},
 	}
 	for _, c := range cases {
 		_, err := ParseFile("t.gim", []byte(c.src))

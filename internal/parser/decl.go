@@ -78,7 +78,14 @@ func (p *parser) topDecl() ast.Decl {
 	switch {
 	case isOp(t, "func"):
 		p.next()
-		d := &ast.FuncDecl{Pos: pos(t), Name: p.ident(), Sig: p.signature()}
+		d := &ast.FuncDecl{Pos: pos(t)}
+		if p.got("(") {
+			d.Recv = &ast.Param{Pos: p.pos(), Name: p.ident()}
+			p.expect(":")
+			d.Recv.Type = p.typ()
+			p.expect(")")
+		}
+		d.Name, d.Sig = p.ident(), p.signature()
 		d.Body = p.block()
 		return d
 	case isOp(t, "struct"):

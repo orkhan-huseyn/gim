@@ -87,7 +87,7 @@ func (p *parser) binOp(level int) string {
 }
 
 func (p *parser) unary() ast.Expr {
-	if p.is("-") || p.is("+") || p.is("^") {
+	if p.is("-") || p.is("+") || p.is("^") || p.is("ref") || p.is("deref") {
 		t := p.next()
 		return &ast.UnaryExpr{Pos: pos(t), Op: t.Text, X: p.unary()}
 	}

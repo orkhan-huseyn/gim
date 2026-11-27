@@ -7,6 +7,9 @@ func (p *parser) typ() ast.Expr {
 	switch {
 	case p.is("func"):
 		return p.funcType()
+	case p.is("ref"):
+		t := p.next()
+		return &ast.UnaryExpr{Pos: pos(t), Op: "ref", X: p.typ()}
 	case p.got("("):
 		t := p.typ()
 		p.expect(")")

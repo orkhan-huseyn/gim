@@ -95,6 +95,9 @@ func Sexp(n any) string {
 	case *ConstDecl:
 		return list("const", Sexp(n.Name), Sexp(n.Type), Sexp(n.Value))
 	case *FuncDecl:
+		if n.Recv != nil {
+			return list("method", params([]*Param{n.Recv}), Sexp(n.Name), params(n.Sig.Params), list("", exprs(n.Sig.Results)), block(n.Body))
+		}
 		return list("func", Sexp(n.Name), params(n.Sig.Params), list("", exprs(n.Sig.Results)), block(n.Body))
 	case *StructDecl:
 		fields := []string{Sexp(n.Name), list("", exprs(n.Embeds))}

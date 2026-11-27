@@ -8,10 +8,10 @@ tokens from the lexer. `CamelCase` names are productions. Text in quotes is a
 literal keyword or operator.
 
 **Scope.** Phase 1: imports, functions, variables, constants, control flow,
-structs, lists, dicts, closures, lambdas and comprehensions. Later phases add:
-receivers, `ref`/`deref`, interfaces, generic declarations, channels, `go`,
-`defer`, `select`, type switches, type assertions, tuple values, `mut` and
-decorators. Their keywords are reserved now (§1.5).
+structs, methods, `ref`/`deref`, lists, dicts, closures, lambdas and
+comprehensions. Later phases add: interfaces, generic declarations, channels,
+`go`, `defer`, `select`, type switches, type assertions, tuple values, `mut`
+and decorators. Their keywords are reserved now (§1.5).
 
 ---
 
@@ -89,8 +89,8 @@ match     mut       not       or        pass      ref       return
 select    struct    var       while     True      False     None
 ```
 
-`chan`, `defer`, `deref`, `go`, `goto`, `interface`, `mut`, `ref` and `select`
-are reserved for Phase 2. Built-in names such as `print`, `len`, `range`,
+`chan`, `defer`, `go`, `goto`, `interface`, `mut` and `select` are reserved for
+Phase 2. Built-in names such as `print`, `len`, `range`,
 `list`, `dict`, `str` and `cap` are identifiers, not keywords.
 
 ### 1.6 Operators and punctuation
@@ -146,7 +146,8 @@ TopLevelDecl = FuncDecl | StructDecl | VarDecl newline | ConstDecl newline .
 ## 3. Declarations
 
 ```ebnf
-FuncDecl   = "func" identifier Signature Block .
+FuncDecl   = "func" [ Receiver ] identifier Signature Block .
+Receiver   = "(" identifier ":" Type ")" .
 Signature  = Parameters [ "->" Result ] .
 Parameters = "(" [ Param { "," Param } [ "," ] ] ")" .
 Param      = [ "*" ] identifier ":" Type .
@@ -163,6 +164,8 @@ VarDecl    = "var" identifier ":" Type [ "=" Expression ]
 ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
 ```
 
+- A receiver makes a method: `func (r: Rect) Area() -> float64:`. With
+  `ref`, the method has a pointer receiver: `func (r: ref Rect) Scale(f: float64):`.
 - Only the last parameter can be variadic (`*xs: T`).
 - `-> (int, error)` declares multiple results.
 - The names in `struct Dog(Animal):` are embedded fields.
@@ -174,7 +177,7 @@ ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
 ## 4. Types
 
 ```ebnf
-Type      = TypeName [ TypeArgs ] | FuncType | "(" Type ")" .
+Type      = TypeName [ TypeArgs ] | "ref" Type | FuncType | "(" Type ")" .
 TypeName  = identifier [ "." identifier ] .
 TypeArgs  = "[" TypeArg { "," TypeArg } [ "," ] "]" .
 TypeArg   = Type | Expression .
@@ -266,7 +269,7 @@ parentheses where Go has a different order.
 | 9 | `<<` `>>` | left |
 | 10 | `+` `-` | left |
 | 11 | `*` `/` `//` `%` | left |
-| 12 | `-` `+` `^` (unary) | — |
+| 12 | `-` `+` `^` `ref` `deref` (unary) | — |
 | 13 | `.x` `[i]` `(args)` | left |
 
 Comparisons do not chain. `a < b < c` is a syntax error, because Python and Go
@@ -288,7 +291,7 @@ BitAnd     = Shift { ( "&" | "&^" ) Shift } .
 Shift      = Sum { ( "<<" | ">>" ) Sum } .
 Sum        = Term { ( "+" | "-" ) Term } .
 Term       = Unary { ( "*" | "/" | "//" | "%" ) Unary } .
-Unary      = ( "-" | "+" | "^" ) Unary | Primary .
+Unary      = ( "-" | "+" | "^" | "ref" | "deref" ) Unary | Primary .
 
 Primary    = Operand { Selector | Index | Call } .
 Selector   = "." identifier .
@@ -311,8 +314,14 @@ Literal    = int_lit | float_lit | string_lit | fstring_lit
 - `Index` is also used for type arguments: `list[int]()` and
   `heapq.NewHeapByKey[User](...)`. The resolver decides whether the arguments
   are values or types.
+- `ref T` is the Go pointer type `*T`. `ref x` is `&x` and `deref p` is `*p`.
+  `p is None` checks for a nil pointer.
+- A call is a struct literal when it has keyword arguments, or when it calls a
+  struct declared in the package: `Point(X=1, Y=2)` is `Point{X: 1, Y: 2}`,
+  `Point(1, 2)` is `Point{1, 2}` and `ref Node(Value=1)` is `&Node{Value: 1}`.
+  A struct literal cannot mix keyword and positional arguments.
 - `identifier "=" Expression` in a call is a keyword argument. Only struct
-  literals accept it. A later check verifies this.
+  literals accept it.
 
 ### 6.3 List and dict literals
 
