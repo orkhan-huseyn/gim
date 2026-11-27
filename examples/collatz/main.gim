@@ -1,0 +1,16 @@
+# Collatz: how many steps it takes for n to reach 1.
+
+func steps(n: int) -> int:
+    count := 0
+    while n != 1:
+        match n % 2:
+            case 0:
+                n = n // 2
+            case _:
+                n = 3 * n + 1
+        count += 1
+    return count
+
+func main():
+    for n in range(1, 11):
+        print(n, steps(n))

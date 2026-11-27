@@ -1,0 +1,20 @@
+# Prints the first 10 prime numbers.
+
+func isPrime(n: int) -> bool:
+    if n < 2:
+        return False
+    d := 2
+    while d * d <= n:
+        if n % d == 0:
+            return False
+        d += 1
+    return True
+
+func main():
+    count := 0
+    n := 2
+    while count < 10:
+        if isPrime(n):
+            print(n)
+            count += 1
+        n += 1

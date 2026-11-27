@@ -1,0 +1,17 @@
+# Errors are values, as in Go. There is no try/except.
+import strconv
+
+# double parses s and doubles it. It returns an error if s is not a number.
+func double(s: str) -> (int, error):
+    n, err := strconv.Atoi(s)
+    if err is not None:
+        return 0, err
+    return n * 2, None
+
+func main():
+    n, err := double("21")
+    print(n, err)
+
+    _, err = double("abc")
+    if err is not None:
+        print("error:", err)

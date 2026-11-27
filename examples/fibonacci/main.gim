@@ -1,0 +1,19 @@
+# Fibonacci numbers, computed two ways.
+
+# fibRecursive follows the definition. It is slow for large n.
+func fibRecursive(n: int) -> int:
+    if n < 2:
+        return n
+    return fibRecursive(n - 1) + fibRecursive(n - 2)
+
+# fib uses a loop and two variables.
+func fib(n: int) -> int:
+    a, b := 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+
+func main():
+    for i in range(10):
+        print(i, fibRecursive(i), fib(i))
+    print(fib(90))
