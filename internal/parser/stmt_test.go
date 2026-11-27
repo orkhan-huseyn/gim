@@ -1,0 +1,154 @@
+package parser
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/orkhan-huseyn/gim/internal/ast"
+)
+
+// parseBody parses src as the body of a function and formats its statements.
+func parseBody(src string) (string, error) {
+	lines := strings.Split(src, "\n")
+	for i := range lines {
+		lines[i] = "    " + lines[i]
+	}
+	f, err := ParseFile("t.gim", []byte("func f():\n"+strings.Join(lines, "\n")+"\n"))
+	if err != nil {
+		return "", err
+	}
+	var parts []string
+	for _, s := range f.Decls[0].(*ast.FuncDecl).Body {
+		parts = append(parts, ast.Sexp(s))
+	}
+	return strings.Join(parts, " "), nil
+}
+
+func TestStmt(t *testing.T) {
+	cases := []struct{ src, want string }{
+		// simple statements
+		{"x := 1", "(:= x 1)"},
+		{"a, b = b, a", "(= (a b) (b a))"},
+		{"x += 1", "(+= x 1)"},
+		{"x //= 2", "(//= x 2)"},
+		{"xs[0] = 1", "(= (index xs 0) 1)"},
+		{"p.X = 1", "(= (. p X) 1)"},
+		{"n, err := f()", "(:= (n err) (call f))"},
+		{"f(x)", "(call f x)"},
+		{"return", "(return)"},
+		{"return a, b", "(return a b)"},
+		{"pass", "pass"},
+		{"var x: int", "(var x int _)"},
+		{"var x = 1", "(var x _ 1)"},
+		{"var m: dict[str, int] = {}", "(var m (index dict str int) (dict))"},
+		{"const N = 10", "(const N _ 10)"},
+		{"const N: int64 = 10", "(const N int64 10)"},
+		{"a\nb", "a b"},
+
+		// compound statements
+		{"if a:\n    b\nelif c:\n    d\nelse:\n    e",
+			"(if a (block b) (block (if c (block d) (block e))))"},
+		{"if (v := f()) > 0:\n    g(v)", "(if (> (:= v (call f)) 0) (block (call g v)))"},
+		{"while i < n:\n    i += 1", "(while (< i n) (block (+= i 1)))"},
+		{"while True:\n    break", "(while True (block (break)))"},
+		{"for i in range(10):\n    pass", "(for (i) (call range 10) (block pass))"},
+		{"for i, v in enumerate(xs):\n    print(v)",
+			"(for (i v) (call enumerate xs) (block (call print v)))"},
+		{"for k, v in m.items():\n    pass", "(for (k v) (call (. m items)) (block pass))"},
+		{"outer: for x in xs:\n    for y in ys:\n        continue outer\n    break",
+			"(label outer (for (x) xs (block (for (y) ys (block (continue outer))) (break))))"},
+		{"match x:\n    case 1 | 2:\n        a\n    case _:\n        b",
+			"(match x (case (1 2) (block a)) (case _ (block b)))"},
+		{"match x:\n    case (a | b):\n        c", "(match x (case ((| a b)) (block c)))"},
+		{"match:\n    case x > 0:\n        a", "(match _ (case ((> x 0)) (block a)))"},
+
+		// function literals (closure block rule)
+		{"d := func(x: int) -> int:\n    return x * 2\nprint(d(21))",
+			"(:= d (func ((x int)) (int) (block (return (* x 2))))) (call print (call d 21))"},
+		{"f(\"/\", func(w: Writer):\n    w.Write(1)\n)",
+			`(call f "/" (func ((w Writer)) () (block (call (. w Write) 1))))`},
+		{"f(func():\n    a\n, func():\n    b\n)",
+			"(call f (func () () (block a)) (func () () (block b)))"},
+		{"y := f(func():\n    if a:\n        b\n) + 1",
+			"(:= y (+ (call f (func () () (block (if a (block b))))) 1))"},
+	}
+	for _, c := range cases {
+		got, err := parseBody(c.src)
+		if err != nil {
+			t.Errorf("parse %q: %v", c.src, err)
+			continue
+		}
+		if got != c.want {
+			t.Errorf("parse %q\n got: %s\nwant: %s", c.src, got, c.want)
+		}
+	}
+}
+
+func TestFile(t *testing.T) {
+	src := `import fmt
+import net.http
+import "github.com/x/y" as y
+from collections import Deque, Counter as C
+from a import (
+    B,
+    D,
+)
+
+const Max = 10
+var count: int
+
+struct Point(Base):
+    X: float64
+    Name: str @tag('json:"name"')
+
+struct Empty:
+    pass
+
+func TotalArea(*shapes: Shape) -> float64:
+    return 0.0
+
+func divmod(a: int, b: int) -> (int, int):
+    return a // b, a % b
+`
+	want := `(import "fmt" _)
+(import "net/http" _)
+(import "github.com/x/y" y)
+(import "collections" _ (Deque _) (Counter C))
+(import "a" _ (B _) (D _))
+(const Max _ 10)
+(var count int _)
+(struct Point (Base) (field X float64) (field Name str 'json:"name"'))
+(struct Empty ())
+(func TotalArea ((* shapes Shape)) (float64) (block (return 0.0)))
+(func divmod ((a int) (b int)) (int int) (block (return (// a b) (% a b))))`
+	f, err := ParseFile("t.gim", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ast.Sexp(f); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestFileErrors(t *testing.T) {
+	cases := []struct{ src, want string }{
+		{"func f():\n    if a: b\n", "t.gim:2:11: expected newline after ':'"},
+		{"func f():\nx\n", `t.gim:2:1: expected an indented block, found "x"`},
+		{"func f():\n    a\n        b\n", "t.gim:3:9: unexpected indent"},
+		{"func f():\n    a, b\n", "t.gim:2:9: expected := or =, found newline"},
+		{"func f():\n    a.b := 1\n", "t.gim:2:9: the left side of := must be names"},
+		{"func f():\n    a, b += 1, 2\n", "t.gim:2:10: += needs one target and one value"},
+		{"func f():\n    x := 1 2\n", `t.gim:2:12: expected newline, found "2"`},
+		{"x := 1\n", `t.gim:1:1: expected declaration, found "x"`},
+		{"func f():\n    pass\nimport fmt\n", "t.gim:3:1: imports must come before other declarations"},
+		{"struct P:\n    X: int @json('x')\n", "t.gim:2:12: unknown field decorator @json"},
+		{"import \"\"\n", `t.gim:1:8: invalid import path ""`},
+		{"func f(x):\n    pass\n", `t.gim:1:9: expected :, found ")"`},
+	}
+	for _, c := range cases {
+		_, err := ParseFile("t.gim", []byte(c.src))
+		if err == nil || !strings.HasPrefix(err.Error(), c.want) {
+			t.Errorf("ParseFile(%q) error = %v, want prefix %q", c.src, err, c.want)
+		}
+	}
+}
