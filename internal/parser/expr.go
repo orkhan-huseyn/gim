@@ -30,8 +30,11 @@ const (
 	bitXorLevel = 5
 )
 
-// expr parses an Expression.
+// expr parses an Expression: a lambda or an OrExpr.
 func (p *parser) expr() ast.Expr {
+	if p.atLambda() {
+		return p.lambda()
+	}
 	return p.binary(orLevel)
 }
 
@@ -131,6 +134,10 @@ func (p *parser) operand() ast.Expr {
 		}
 		p.expect(")")
 		return x
+	case isOp(t, "["):
+		return p.listLit()
+	case isOp(t, "{"):
+		return p.dictLit()
 	}
 	p.errorf(t, "expected expression, found %s", describe(t))
 	return nil
@@ -142,7 +149,7 @@ func (p *parser) index(x ast.Expr) ast.Expr {
 	p.expect("[")
 	var first ast.Expr
 	if !p.is(":") {
-		first = p.expr()
+		first = p.typeArg()
 	}
 	if p.got(":") {
 		s := &ast.SliceExpr{Pos: ps, X: x, Lo: first}
@@ -162,7 +169,7 @@ func (p *parser) index(x ast.Expr) ast.Expr {
 	}
 	idx := []ast.Expr{first}
 	for p.got(",") && !p.is("]") {
-		idx = append(idx, p.expr())
+		idx = append(idx, p.typeArg())
 	}
 	p.expect("]")
 	return &ast.IndexExpr{Pos: ps, X: x, Indices: idx}
