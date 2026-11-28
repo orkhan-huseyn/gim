@@ -167,6 +167,9 @@ func paren(x goast.Expr) goast.Expr {
 func (l *lowerer) expr(x ast.Expr) goast.Expr {
 	switch x := x.(type) {
 	case *ast.Ident:
+		if x.Name == "str" {
+			return id("string") // a conversion: str(x)
+		}
 		return id(x.Name)
 	case *ast.BasicLit:
 		switch x.Kind {
@@ -191,6 +194,9 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		}
 		return &goast.BinaryExpr{X: paren(l.expr(x.X)), Op: goTokens[x.Op], Y: paren(l.expr(x.Y))}
 	case *ast.SelectorExpr:
+		if m := l.enumMember(x); m != nil {
+			return m
+		}
 		return &goast.SelectorExpr{X: paren(l.expr(x.X)), Sel: id(x.Sel.Name)}
 	case *ast.IndexExpr:
 		if len(x.Indices) == 1 {

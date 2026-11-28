@@ -92,6 +92,8 @@ func (p *parser) topDecl() ast.Decl {
 		return p.structDecl()
 	case isOp(t, "interface"):
 		return p.interfaceDecl()
+	case isOp(t, "enum"):
+		return p.enumDecl()
 	case p.atTypeDecl():
 		d := p.typeDecl()
 		p.expectNewline()
@@ -152,6 +154,24 @@ func (p *parser) interfaceDecl() ast.Decl {
 			d.Methods = append(d.Methods, m)
 		}
 		p.expectNewline()
+	}
+	return d
+}
+
+func (p *parser) enumDecl() ast.Decl {
+	d := &ast.EnumDecl{Pos: pos(p.expect("enum")), Name: p.ident()}
+	if p.got("(") {
+		d.Base = p.typ()
+		p.expect(")")
+	}
+	p.openBlock()
+	for !p.got(lexer.Dedent) {
+		m := &ast.EnumMember{Pos: p.pos(), Name: p.ident()}
+		if p.got("=") {
+			m.Value = p.expr()
+		}
+		p.expectNewline()
+		d.Members = append(d.Members, m)
 	}
 	return d
 }

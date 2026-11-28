@@ -40,27 +40,36 @@ type lowerer struct {
 	file    string // .gim path for errors and //line comments
 	imports []goast.Spec
 	fmtName string // local name of package fmt; "" until imported or needed
-	structs map[string]bool
+	*pkgDecls
 }
 
-// StructNames returns the names of the structs declared in files. File needs
-// them for the whole package to tell struct literals from calls.
-func StructNames(files ...*ast.File) map[string]bool {
-	names := map[string]bool{}
+// pkgDecls are the declarations of the whole package that lowering one file
+// needs: struct names tell struct literals from calls, and enums resolve
+// Color.Red.
+type pkgDecls struct {
+	structs map[string]bool
+	enums   map[string]*ast.EnumDecl
+}
+
+func packageDecls(files ...*ast.File) *pkgDecls {
+	p := &pkgDecls{structs: map[string]bool{}, enums: map[string]*ast.EnumDecl{}}
 	for _, f := range files {
 		for _, d := range f.Decls {
-			if s, ok := d.(*ast.StructDecl); ok {
-				names[s.Name.Name] = true
+			switch d := d.(type) {
+			case *ast.StructDecl:
+				p.structs[d.Name.Name] = true
+			case *ast.EnumDecl:
+				p.enums[d.Name.Name] = d
 			}
 		}
 	}
-	return names
+	return p
 }
 
 // file is pass 1: it lowers f to Go source of package main, with placeholder
 // calls where pass 2 needs types (see typed.go). name is the .gim path written
-// in errors and //line comments. structs are the struct names of the package.
-func file(f *ast.File, name string, structs map[string]bool) (src []byte, err error) {
+// in errors and //line comments.
+func file(f *ast.File, name string, pkg *pkgDecls) (src []byte, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			e, ok := r.(*lexer.Error)
@@ -70,12 +79,16 @@ func file(f *ast.File, name string, structs map[string]bool) (src []byte, err er
 			src, err = nil, e
 		}
 	}()
-	l := &lowerer{file: name, structs: structs}
+	l := &lowerer{file: name, pkgDecls: pkg}
 	for _, im := range f.Imports {
 		l.importDecl(im)
 	}
 	var decls []goast.Decl
 	for _, d := range f.Decls {
+		if e, ok := d.(*ast.EnumDecl); ok {
+			decls = append(decls, l.enumDecls(e)...)
+			continue
+		}
 		decls = append(decls, l.decl(d))
 	}
 	// shortcut: every file is package main until package names are decided (docs/grammar.md §8).

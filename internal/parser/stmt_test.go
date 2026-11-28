@@ -136,6 +136,13 @@ interface ReadCloser(io.Reader, Closer):
 interface Empty:
     pass
 
+enum Color:
+    Red
+    Green = 5
+
+enum Level(str):
+    Info = "info"
+
 func g():
     type Local int
     print(type(x))
@@ -160,6 +167,8 @@ func g():
 (interface Shape () (method Area () (float64)))
 (interface ReadCloser ((. io Reader) Closer) (method Close () (error)))
 (interface Empty ())
+(enum Color _ (Red _) (Green 5))
+(enum Level str (Info "info"))
 (func g () () (block (type Local int) (call print (call type x))))`
 	f, err := ParseFile("t.gim", []byte(src))
 	if err != nil {

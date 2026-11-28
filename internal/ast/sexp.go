@@ -122,6 +122,12 @@ func Sexp(n any) string {
 			return list("alias", Sexp(n.Name), Sexp(n.Type))
 		}
 		return list("type", Sexp(n.Name), Sexp(n.Type))
+	case *EnumDecl:
+		s := []string{Sexp(n.Name), Sexp(n.Base)}
+		for _, m := range n.Members {
+			s = append(s, list("", Sexp(m.Name), Sexp(m.Value)))
+		}
+		return list("enum", s...)
 	case *InterfaceDecl:
 		s := []string{Sexp(n.Name), list("", exprs(n.Embeds))}
 		for _, m := range n.Methods {

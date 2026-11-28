@@ -316,6 +316,14 @@ type (
 		Methods []*FuncDecl
 	}
 
+	// EnumDecl is enum Name(Base): Members. Base can be nil.
+	EnumDecl struct {
+		Pos
+		Name    *Ident
+		Base    Expr
+		Members []*EnumMember
+	}
+
 	// StructDecl is struct Name(Embeds): Fields.
 	StructDecl struct {
 		Pos
@@ -324,6 +332,13 @@ type (
 		Fields []*Field
 	}
 )
+
+// EnumMember is Name = Value in an enum. Value can be nil.
+type EnumMember struct {
+	Pos
+	Name  *Ident
+	Value Expr
+}
 
 // Field is a struct field. Tag is the source text of the tag string, or "".
 type Field struct {
@@ -394,3 +409,4 @@ func (*FuncDecl) declNode()      {}
 func (*StructDecl) declNode()    {}
 func (*TypeDecl) declNode()      {}
 func (*InterfaceDecl) declNode() {}
+func (*EnumDecl) declNode()      {}

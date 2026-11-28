@@ -91,7 +91,7 @@ false     nil
 ```
 
 `chan`, `defer`, `go`, `goto`, `mut` and `select` are reserved for Phase 2.
-`enum` is reserved; enums (§3) are not implemented yet. Built-in names such as `print`, `len`, `range`,
+`enum` declares an enum (§3). Built-in names such as `print`, `len`, `range`,
 `list`, `dict`, `str` and `cap` are identifiers, not keywords.
 
 ### 1.6 Operators and punctuation

@@ -1,0 +1,32 @@
+# Enums. Gim has no iota: an enum lists its members.
+
+enum Color:
+    Red
+    Green
+    Blue
+
+enum HTTPStatus:
+    OK = 200
+    Created          # 201: one more than the member before
+    NotFound = 404
+
+enum Level(str):
+    Debug = "debug"
+    Info = "info"
+
+func describe(c: Color) -> str:
+    switch c:
+        case Color.Red:
+            return "warm"
+        case Color.Green | Color.Blue:
+            return "cool"
+        default:
+            return "unknown"
+
+func main():
+    for c in Color.values():
+        print(c, int(c), describe(c))
+    print(Color(7), describe(Color(7)))
+
+    print(HTTPStatus.Created, int(HTTPStatus.Created), int(HTTPStatus.NotFound))
+    print(Level.Info, str(Level.Info))

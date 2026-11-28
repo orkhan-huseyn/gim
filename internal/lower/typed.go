@@ -46,11 +46,11 @@ func placeholderArg(x goast.Expr, name string) (goast.Expr, bool) {
 // pass 1, a type check with go/types, then pass 2. names are the .gim paths
 // written in errors and //line comments.
 func Package(files []*ast.File, names []string) ([][]byte, error) {
-	structs := StructNames(files...)
+	decls := packageDecls(files...)
 	fset := token.NewFileSet()
 	var gofiles []*goast.File
 	for i, f := range files {
-		src, err := file(f, names[i], structs)
+		src, err := file(f, names[i], decls)
 		if err != nil {
 			return nil, err
 		}
