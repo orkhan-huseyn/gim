@@ -199,6 +199,9 @@ ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
   the same way: `struct Stack[T]:`. A method uses the type parameters of its
   receiver, `func (s: ref Stack[T]) Push(v: T):`, and cannot declare its own,
   as in Go.
+- A constraint is a named type or a `TypeSet`, never an inline interface:
+  Go's `[T interface{ String() string }]` is `[T: fmt.Stringer]`, or a named
+  `interface` declared once. Gim prefers readable code to one-liners.
 - A `TypeSet` line in an interface, such as `~int | ~float64`, limits the
   types that satisfy it, as in Go. `~T` means any type whose underlying type
   is `T`. `~` is valid only in a type set.
