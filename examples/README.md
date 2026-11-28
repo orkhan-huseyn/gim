@@ -20,7 +20,7 @@ with `PORT=8080 gim run examples/server.gim`.
 | `primes.gim` | `while`, `bool` results |
 | `collatz.gim` | `switch`, `//` |
 | `errors.gim` | errors as values, multiple results, `is not nil` |
-| `server.gim` | an HTTP server: routes, JSON with struct tags, a mutex |
+| `server.gim` | an HTTP server: lambda handlers, JSON with struct tags, a mutex |
 | `shapes.gim` | interfaces, embedding, `type` declarations, `sort.Interface` |
 | `typeswitch.gim` | type switches, `as` and `as?` |
 | `concurrency.gim` | goroutines, channels, `select`, `defer`, a mutex and a WaitGroup |
@@ -30,3 +30,5 @@ with `PORT=8080 gim run examples/server.gim`.
 | `structs.gim` | structs, methods, `ref` and `deref`, `String()` |
 | `collections.gim` | lists, dicts and arrays, typed literals |
 | `linkedlist.gim` | `ref` pointers, `nil`, pointer receivers |
+| `lambdas.gim` | `x -> expr`, block lambdas, types from the target |
+| `comprehensions.gim` | list and dict comprehensions, `enumerate`, f-strings |

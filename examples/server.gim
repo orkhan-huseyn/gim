@@ -25,13 +25,6 @@ struct Info:
     Name: str @tag(json="name")
     Routes: list[str] @tag(json="routes")
 
-func hello(w: http.ResponseWriter, r: ref http.Request):
-    fmt.Fprintf(w, "Hello, %s!\n", r.PathValue("name"))
-
-func info(w: http.ResponseWriter, r: ref http.Request):
-    w.Header().Set("Content-Type", "application/json")
-    json.NewEncoder(w).Encode(Info(Name="gim", Routes=["/hello/{name}", "/count", "/info"]))
-
 func main():
     port := os.Getenv("PORT")
     if port == "":
@@ -39,9 +32,13 @@ func main():
     counter := ref Counter()
 
     mux := http.NewServeMux()
-    mux.HandleFunc("GET /hello/{name}", hello)
+    # Handlers are lambdas: w and r get their types from HandleFunc.
+    mux.HandleFunc("GET /hello/{name}", (w, r) -> fmt.Fprintf(w, "Hello, %s!\n", r.PathValue("name")))
     mux.HandleFunc("GET /count", counter.Handle)
-    mux.HandleFunc("GET /info", info)
+    mux.HandleFunc("GET /info", (w, r) ->
+        w.Header().Set("Content-Type", "application/json")
+        json.NewEncoder(w).Encode(Info(Name="gim", Routes=["/hello/{name}", "/count", "/info"]))
+    )
 
     print("listening on :" + port)
     err := http.ListenAndServe(":" + port, mux)

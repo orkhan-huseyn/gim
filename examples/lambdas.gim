@@ -1,0 +1,30 @@
+# Lambdas: x -> expr, (a, b) -> expr, or -> and an indented block.
+# Their types come from where they are used.
+import cmp, slices, strings
+
+struct User:
+    Name: str
+    Age: int
+
+# apply calls f on each number. A lambda passed here gets int -> int.
+func apply(xs: list[int], f: func(int) -> int) -> list[int]:
+    return [f(x) for x in xs]
+
+func main():
+    users := [User("Ada", 36), User("Bob", 25), User("Cy", 36)]
+
+    # Sort by age, then by name. A block lambda returns with return.
+    slices.SortFunc(users, (a, b) ->
+        if a.Age != b.Age:
+            return cmp.Compare(a.Age, b.Age)
+        return cmp.Compare(a.Name, b.Name)
+    )
+    print(users)
+
+    print(slices.ContainsFunc(users, u -> u.Age < 30))
+    print(apply([1, 2, 3], x -> x * 10))
+    print(strings.Map(r -> r + 1, "HAL"))
+
+    # Without a target, write the parameter types.
+    square := (x: int) -> x * x
+    print(square(7))
