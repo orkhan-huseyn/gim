@@ -143,6 +143,28 @@ TopLevelDecl = FuncDecl | StructDecl | InterfaceDecl | EnumDecl | TypeDecl newli
 - `import "github.com/x/y" as y` imports any Go path.
 - All imports come before other declarations, as in Go.
 
+### Packages and modules
+
+- A package is a directory. All `.gim` and `.go` files in it are one
+  package. A file has no `package` line: the package name is the directory
+  name (with `-` and `.` changed to `_`), or `main` if a file declares
+  `func main`.
+- A module is a directory tree with a `gim.mod` file at its root. `gim.mod`
+  has the syntax of Go's `go.mod`: `module`, `go`, `require` and the other
+  directives. `gim.sum` is its `go.sum`.
+- A package of the module is imported with its full path:
+  `import "example.com/app/store" as store`. Packages cannot import each
+  other in a cycle.
+- `.go` files in a module are part of the build. A `.go` file in a Gim
+  package belongs to that package, so generated code (for example protobuf)
+  can stay in Go. Gim and Go packages of a module import each other freely.
+- Requirements are Go modules. The build adds missing checksums and
+  requirements to `gim.sum` and `gim.mod`, as `go build -mod=mod` does.
+- Directories whose names start with `.` or `_`, and `testdata` directories,
+  are not packages, as in Go.
+- A `.gim` file outside a module is built alone and can import only the
+  standard library.
+
 ---
 
 ## 3. Declarations
@@ -556,10 +578,8 @@ FuncLit = "func" Signature Block .
 
 ## 8. Open questions
 
-1. **Package name.** Go needs a `package` clause. Proposal: the package name is
-   the directory name, and a directory with `func main` is package `main`.
-2. **Rune literals.** `'a'` is a string, as in Python. Proposal: `rune("a")`
+1. **Rune literals.** `'a'` is a string, as in Python. Proposal: `rune("a")`
    for a rune constant.
-3. **Conditional expression.** Python has `a if c else b`. Go has no
+2. **Conditional expression.** Python has `a if c else b`. Go has no
    equivalent. Should Phase 1 include it?
-4. **Named results and multiple variables in one `var`.** Not in Phase 1.
+3. **Named results and multiple variables in one `var`.** Not in Phase 1.
