@@ -82,6 +82,14 @@ func TestExprs(t *testing.T) {
 		{`r"\d+"`, `"\\d+"`},
 		{"\"\"\"a\nb\"\"\"", `"a\nb"`},
 		{`"\x41é\t"`, `"Aé\t"`},
+		{"[1, 2]", "[]int{1, 2}"},
+		{"[1, 2.5]", "[]float64{1, 2.5}"},
+		{`{"a": [1]}`, `map[string][]int{"a": []int{1}}`},
+		{"list[float64]([1, 2])", "[]float64{1, 2}"},
+		{"list[list[int]]([[1], []])", "[][]int{{1}, {}}"},
+		{"dict[str, int]()", "map[string]int{}"},
+		{`list[byte]("hi")`, `[]byte("hi")`},
+		{"array[int, 2]([1, 2])", "[2]int{1, 2}"},
 	}
 	for _, c := range cases {
 		got, err := lowerSrc("t.gim", []byte("func f():\n    x := "+c.src+"\n"))
@@ -98,7 +106,9 @@ func TestExprs(t *testing.T) {
 
 func TestErrors(t *testing.T) {
 	cases := []struct{ src, want string }{
-		{"func f():\n    x := [1]\n", "t.gim:2:10: ListLit is not supported yet"},
+		{"func f():\n    x := []\n", "t.gim:2:10: an empty list needs a type"},
+		{"func f():\n    x := [1, \"a\"]\n", "t.gim:2: cannot find the element type of this literal"},
+		{"func f():\n    x := {}\n", "t.gim:2:10: an empty dict needs a type"},
 		{"func f():\n    x := a in b\n", "t.gim:2:12: the in operator is not supported yet"},
 		{"func f():\n    for a, b in xs:\n        pass\n", "t.gim:2:5: a for loop over a list or dict has one target"},
 		{"func f():\n    for x in 5:\n        pass\n", "t.gim:2: cannot iterate over int; use range(n)"},

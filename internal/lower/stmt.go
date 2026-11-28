@@ -179,6 +179,16 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		return l.call(x)
 	case *ast.FuncLit:
 		return &goast.FuncLit{Type: l.funcType(x.Sig), Body: l.block(x.Body)}
+	case *ast.ListLit:
+		if len(x.Elts) == 0 {
+			l.errorf(x, "an empty list needs a type, for example list[int]()")
+		}
+		return placeholder("__gim_list", l.exprs(x.Elts)...)
+	case *ast.DictLit:
+		if len(x.Keys) == 0 {
+			l.errorf(x, "an empty dict needs a type, for example dict[str, int]()")
+		}
+		return placeholder("__gim_dict", placeholder("__gim_list", l.exprs(x.Keys)...), placeholder("__gim_list", l.exprs(x.Values)...))
 	}
 	l.errorf(x, "%s is not supported yet", nodeName(x))
 	return nil
@@ -222,6 +232,17 @@ func (l *lowerer) structLit(c *ast.CallExpr) goast.Expr {
 }
 
 func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
+	if t := l.compositeType(c.Fun); t != nil {
+		switch {
+		case len(c.Args) == 0:
+			return &goast.CompositeLit{Type: t}
+		case len(c.Args) == 1 && isLit(c.Args[0]):
+			return l.lit(c.Args[0], t)
+		case len(c.Args) == 1:
+			return &goast.CallExpr{Fun: t, Args: []goast.Expr{l.expr(c.Args[0])}} // a conversion
+		}
+		l.errorf(c, "a list, dict or array type takes at most one argument")
+	}
 	if lit := l.structLit(c); lit != nil {
 		return lit
 	}
@@ -242,6 +263,49 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 		}
 	}
 	return g
+}
+
+// compositeType returns the Go type of fun if it is list[T], dict[K, V] or
+// array[T, N], and nil otherwise.
+func (l *lowerer) compositeType(fun ast.Expr) goast.Expr {
+	if ix, ok := fun.(*ast.IndexExpr); ok {
+		if base, ok := ix.X.(*ast.Ident); ok && (base.Name == "list" || base.Name == "dict" || base.Name == "array") {
+			return l.typ(fun)
+		}
+	}
+	return nil
+}
+
+func isLit(x ast.Expr) bool {
+	switch x.(type) {
+	case *ast.ListLit, *ast.DictLit:
+		return true
+	}
+	return false
+}
+
+// lit lowers a list or dict literal to a Go composite literal of type t.
+// Nested literals leave out their type, as Go allows: list[list[int]]([[1]])
+// is [][]int{{1}}.
+func (l *lowerer) lit(x ast.Expr, t goast.Expr) goast.Expr {
+	elt := func(e ast.Expr) goast.Expr {
+		if isLit(e) {
+			return l.lit(e, nil)
+		}
+		return l.expr(e)
+	}
+	cl := &goast.CompositeLit{Type: t}
+	switch x := x.(type) {
+	case *ast.ListLit:
+		for _, e := range x.Elts {
+			cl.Elts = append(cl.Elts, elt(e))
+		}
+	case *ast.DictLit:
+		for i := range x.Keys {
+			cl.Elts = append(cl.Elts, &goast.KeyValueExpr{Key: elt(x.Keys[i]), Value: elt(x.Values[i])})
+		}
+	}
+	return cl
 }
 
 // nodeName names a node kind in errors, for example "ListComp".

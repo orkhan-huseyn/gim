@@ -9,6 +9,8 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"reflect"
+	"strconv"
 
 	"github.com/orkhan-huseyn/gim/internal/ast"
 	"github.com/orkhan-huseyn/gim/internal/lexer"
@@ -20,6 +22,8 @@ import (
 const placeholders = `package main
 
 func __gim_iter[T any](x T) T { return x }
+func __gim_list[T any](xs ...T) []T { return xs }
+func __gim_dict[K comparable, V any](k []K, v []V) map[K]V { return nil }
 `
 
 func placeholder(name string, args ...goast.Expr) goast.Expr {
@@ -64,11 +68,11 @@ func Package(files []*ast.File, names []string) ([][]byte, error) {
 	// Errors are ignored here: pass 1 output can be wrong where pass 2 has not
 	// filled in the types yet, and go build reports the real errors later.
 	conf := types.Config{Importer: importer.Default(), Error: func(error) {}}
-	conf.Check("main", fset, append(gofiles, ph), info)
+	pkg, _ := conf.Check("main", fset, append(gofiles, ph), info)
 
 	out := make([][]byte, len(gofiles))
 	for i, gf := range gofiles {
-		if err := pass2(gf, info, fset); err != nil {
+		if err := pass2(gf, info, fset, pkg); err != nil {
 			return nil, err
 		}
 		var buf bytes.Buffer
@@ -81,33 +85,129 @@ func Package(files []*ast.File, names []string) ([][]byte, error) {
 }
 
 // pass2 replaces the placeholder calls of pass 1 using type information.
-func pass2(f *goast.File, info *types.Info, fset *token.FileSet) (err error) {
-	goast.Inspect(f, func(n goast.Node) bool {
-		r, ok := n.(*goast.RangeStmt)
+func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Package) (err error) {
+	// Types are written with the names the file imports packages under.
+	names := map[string]string{}
+	for _, im := range f.Imports {
+		if im.Name != nil {
+			path, _ := strconv.Unquote(im.Path.Value)
+			names[path] = im.Name.Name
+		}
+	}
+	qualifier := func(p *types.Package) string {
+		if p == pkg {
+			return ""
+		}
+		if n, ok := names[p.Path()]; ok {
+			return n
+		}
+		return p.Name()
+	}
+	lit := func(x goast.Expr) goast.Expr {
+		c, ok := x.(*goast.CallExpr)
 		if !ok || err != nil {
+			return x
+		}
+		fn, _ := c.Fun.(*goast.Ident)
+		if fn == nil || fn.Name != "__gim_list" && fn.Name != "__gim_dict" {
+			return x
+		}
+		t := info.TypeOf(c)
+		if t == nil {
+			err = errorAt(fset, c, "cannot find the element type of this literal; write its type, for example list[any]([...])")
+			return x
+		}
+		cl := &goast.CompositeLit{Type: typeExpr(t, qualifier, c.Pos()), Lbrace: c.Lparen, Rbrace: c.Rparen}
+		if fn.Name == "__gim_list" {
+			cl.Elts = c.Args
+			return cl
+		}
+		keys, vals := c.Args[0].(*goast.CallExpr).Args, c.Args[1].(*goast.CallExpr).Args
+		for i := range keys {
+			cl.Elts = append(cl.Elts, &goast.KeyValueExpr{Key: keys[i], Colon: keys[i].End(), Value: vals[i]})
+		}
+		return cl
+	}
+	goast.Inspect(f, func(n goast.Node) bool {
+		if n == nil || err != nil {
 			return err == nil
 		}
-		arg, ok := placeholderArg(r.X, "__gim_iter")
-		if !ok {
-			return true
+		if r, ok := n.(*goast.RangeStmt); ok {
+			err = rangeStmt(r, info, fset)
 		}
-		r.X = arg
-		t := info.TypeOf(arg)
-		if t == nil {
-			return true // the type check failed here; go build reports why
+		// Children are replaced before Inspect visits them, so nested
+		// literals are replaced too.
+		replaceExprs(n, lit)
+		return true
+	})
+	return err
+}
+
+// rangeStmt removes the __gim_iter placeholder of a for loop.
+func rangeStmt(r *goast.RangeStmt, info *types.Info, fset *token.FileSet) error {
+	arg, ok := placeholderArg(r.X, "__gim_iter")
+	if !ok {
+		return nil
+	}
+	r.X = arg
+	t := info.TypeOf(arg)
+	if t == nil {
+		return nil // the type check failed here; go build reports why
+	}
+	switch u := t.Underlying().(type) {
+	case *types.Map, *types.Chan, *types.Signature:
+		// A dict gives its keys, a channel its values, an iterator its values.
+		r.Key, r.Value = r.Value, nil
+	case *types.Basic:
+		if u.Info()&types.IsInteger != 0 {
+			return errorAt(fset, arg, "cannot iterate over %s; use range(n)", t)
 		}
-		switch u := t.Underlying().(type) {
-		case *types.Map, *types.Chan, *types.Signature:
-			// A dict gives its keys, a channel its values, an iterator its values.
-			r.Key, r.Value = r.Value, nil
-		case *types.Basic:
-			if u.Info()&types.IsInteger != 0 {
-				err = errorAt(fset, arg, "cannot iterate over %s; use range(n)", t)
+	}
+	return nil
+}
+
+var (
+	exprType  = reflect.TypeOf((*goast.Expr)(nil)).Elem()
+	exprsType = reflect.TypeOf([]goast.Expr(nil))
+	posType   = reflect.TypeOf(token.NoPos)
+)
+
+// replaceExprs calls f on each child expression of n held in a field of type
+// goast.Expr or []goast.Expr, and stores the result in its place.
+func replaceExprs(n goast.Node, f func(goast.Expr) goast.Expr) {
+	v := reflect.ValueOf(n).Elem()
+	for i := 0; i < v.NumField(); i++ {
+		fv := v.Field(i)
+		switch {
+		case fv.Type() == exprType && !fv.IsNil():
+			fv.Set(reflect.ValueOf(f(fv.Interface().(goast.Expr))))
+		case fv.Type() == exprsType:
+			xs := fv.Interface().([]goast.Expr)
+			for j := range xs {
+				xs[j] = f(xs[j])
+			}
+		}
+	}
+}
+
+// typeExpr returns t as a Go type expression with every position at pos.
+func typeExpr(t types.Type, q types.Qualifier, pos token.Pos) goast.Expr {
+	x, err := parser.ParseExpr(types.TypeString(t, q))
+	if err != nil {
+		panic(err) // TypeString always writes valid Go
+	}
+	goast.Inspect(x, func(n goast.Node) bool {
+		if n != nil {
+			v := reflect.ValueOf(n).Elem()
+			for i := 0; i < v.NumField(); i++ {
+				if f := v.Field(i); f.Type() == posType && f.Int() != 0 {
+					f.SetInt(int64(pos))
+				}
 			}
 		}
 		return true
 	})
-	return err
+	return x
 }
 
 func errorAt(fset *token.FileSet, n goast.Node, format string, args ...any) error {

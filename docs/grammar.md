@@ -334,8 +334,18 @@ DictLit  = "{" [ KeyValue { "," KeyValue } [ "," ] ] "}" .
 KeyValue = Expression ":" Expression .
 ```
 
-An empty literal (`[]` or `{}`) needs a target type, for example
-`var m: dict[str, int] = {}`. Otherwise, write `dict[str, int]()`.
+- A list literal is a Go slice and a dict literal is a Go map. The element
+  types come from the elements, as in a generic call: `[1, 2.5]` is
+  `[]float64{1, 2.5}`. Lowering finds them with `go/types`.
+- `T(lit)` with `T` a `list`, `dict` or `array` type gives the literal type
+  `T`: `list[float64]([1, 2])` is `[]float64{1, 2}`. Nested literals take
+  their type from `T`, so `list[list[int]]([[1], []])` is `[][]int{{1}, {}}`.
+- `var x: T = lit` is the same as `var x = T(lit)`.
+- `T()` is an empty literal and `T(x)` with any other `x` is a conversion:
+  `list[byte]("hi")` is `[]byte("hi")`.
+- An empty literal (`[]` or `{}`) needs a type: `dict[str, int]()`, or
+  `var m: dict[str, int] = {}`. So does a literal whose elements have no
+  common type: `list[any]([1, "a"])`.
 
 ### 6.4 Comprehensions
 

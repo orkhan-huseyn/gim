@@ -19,4 +19,5 @@ user cache directory, so nothing is written next to the examples.
 | `collatz.gim` | `match`, `//` |
 | `errors.gim` | errors as values, multiple results, `is not nil` |
 | `structs.gim` | structs, methods, `ref` and `deref`, `String()` |
+| `collections.gim` | lists, dicts and arrays, typed literals |
 | `linkedlist.gim` | `ref` pointers, `nil`, pointer receivers |

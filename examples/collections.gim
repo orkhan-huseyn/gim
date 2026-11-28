@@ -1,0 +1,35 @@
+# Lists, dicts and arrays: the Go slice, map and array.
+
+import sort
+import time
+
+struct Point:
+    X: int
+    Y: int
+
+func main():
+    primes := [2, 3, 5, 7]
+    primes = append(primes, 11)
+    print(primes, len(primes))
+
+    # The element type comes from the elements: here it is float64.
+    print([1, 2.5])
+
+    ages := {"ann": 31, "bob": 27}
+    ages["cy"] = 40
+    names := list[str]()
+    for name in ages:
+        names = append(names, name)
+    sort.Strings(names)
+    for name in names:
+        print(name, ages[name])
+
+    # Write the type when the elements do not give it.
+    var scores: dict[str, list[int]] = {"ann": [9, 7], "bob": []}
+    print(scores["ann"], len(scores["bob"]))
+    print(list[float64]([1, 2]), array[int, 3]([1, 2, 3]))
+    print(list[byte]("hi"))
+
+    points := [ref Point(1, 2), nil]
+    print(deref points[0], points[1] is nil)
+    print([time.Second, 2 * time.Minute])

@@ -65,7 +65,7 @@ func TestGoErrorsUseGimLines(t *testing.T) {
 }
 
 func TestPrepareReportsGimPaths(t *testing.T) {
-	path := writeGim(t, "bad.gim", "func main():\n    x := [1]\n")
+	path := writeGim(t, "bad.gim", "func main():\n    x := []\n")
 	_, _, err := Prepare([]string{path})
 	if err == nil || !strings.HasPrefix(err.Error(), path+":2:10: ") {
 		t.Errorf("error = %v, want prefix %s:2:10", err, path)
