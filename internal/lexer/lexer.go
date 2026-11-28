@@ -282,6 +282,8 @@ func (l *lexer) scan() Kind {
 		return l.scanString(String, false)
 	case c == '\'':
 		return l.scanChar()
+	case c == '`':
+		return l.scanBacktick()
 	}
 	return l.scanOp(r)
 }
@@ -308,30 +310,45 @@ func (l *lexer) scanChar() Kind {
 	return Char
 }
 
+// scanString scans a one-line "..." string.
 func (l *lexer) scanString(kind Kind, raw bool) Kind {
 	line, col := l.line, l.col()
-	q := l.src[l.pos]
-	end := []byte{q}
-	if bytes.HasPrefix(l.src[l.pos:], []byte{q, q, q}) {
-		end = []byte{q, q, q}
+	if bytes.HasPrefix(l.src[l.pos:], []byte(`"""`)) {
+		l.errorf(line, col, "Gim has no triple-quoted strings; use `...` for a multi-line string")
 	}
-	l.pos += len(end)
+	l.pos++
 	for {
-		if l.pos >= len(l.src) || len(end) == 1 && l.at('\n') {
+		if l.pos >= len(l.src) || l.at('\n') {
 			l.errorf(line, col, "unterminated string")
 		}
 		switch {
 		case !raw && l.at('\\') && l.pos+1 < len(l.src) && l.src[l.pos+1] != '\n':
 			l.pos += 2
-		case l.at('\n'): // only in triple-quoted strings
-			l.newline()
-		case bytes.HasPrefix(l.src[l.pos:], end):
-			l.pos += len(end)
+		case l.at('"'):
+			l.pos++
 			return kind
 		default:
 			l.pos++
 		}
 	}
+}
+
+// scanBacktick scans a `...` string. As in Go, it is raw and can span lines.
+func (l *lexer) scanBacktick() Kind {
+	line, col := l.line, l.col()
+	l.pos++
+	for !l.at('`') {
+		switch {
+		case l.pos >= len(l.src):
+			l.errorf(line, col, "unterminated string")
+		case l.at('\n'):
+			l.newline()
+		default:
+			l.pos++
+		}
+	}
+	l.pos++
+	return String
 }
 
 func (l *lexer) scanNumber() Kind {

@@ -111,11 +111,12 @@ nil
   digits. A decimal integer cannot start with `0` (except `0` itself).
 - **Floats:** Go syntax, including hexadecimal floats. There are no imaginary
   literals in Phase 1.
-- **Strings:** `"..."`, with Go escape sequences. `r"..."` is a raw string.
-  Triple-quoted strings (`"""..."""` and `r"""..."""`) can span lines.
+- **Strings:** `"..."` is on one line and has Go escape sequences. `r"..."`
+  is a raw string on one line. `` `...` `` is a raw string that can span
+  lines, as in Go. There are no triple-quoted strings.
 - **Chars:** `'a'`, `'\n'`, `'é'`. A char literal holds one character and has
   the syntax of a Go rune literal. Its type is `char`, Go's `rune`.
-- **f-strings:** `f"..."` (and the other quote forms). `{Expression}` puts in
+- **f-strings:** `f"..."` and `rf"..."`. `{Expression}` puts in
   a value. `{Expression:spec}` adds a format spec, for example `{x:.2f}`.
   `{{` and `}}` are literal braces. The lexer tokenizes the expression
   recursively. The expression cannot contain `"`.
