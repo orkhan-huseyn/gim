@@ -16,7 +16,7 @@ func ParseFile(file string, src []byte) (f *ast.File, err error) {
 	defer catch(&err)
 	f = &ast.File{}
 	for p.is("import") || p.is("from") {
-		f.Imports = append(f.Imports, p.importDecl())
+		f.Imports = append(f.Imports, p.importDecl()...)
 	}
 	for p.tok().Kind != lexer.EOF {
 		f.Decls = append(f.Decls, p.topDecl())
@@ -24,34 +24,44 @@ func ParseFile(file string, src []byte) (f *ast.File, err error) {
 	return f, nil
 }
 
-func (p *parser) importDecl() *ast.Import {
-	im := &ast.Import{Pos: p.pos()}
+// importDecl parses one import line. "import a, b as c" gives one Import
+// per path.
+func (p *parser) importDecl() []*ast.Import {
 	if p.got("import") {
-		im.Path = p.importPath()
-		if p.got("as") {
-			im.Alias = p.ident()
-		}
-	} else {
-		p.expect("from")
-		im.Path = p.importPath()
-		p.expect("import")
-		paren := p.got("(")
+		var imports []*ast.Import
 		for {
-			in := &ast.ImportName{Pos: p.pos(), Name: p.ident()}
+			im := &ast.Import{Pos: p.pos(), Path: p.importPath()}
 			if p.got("as") {
-				in.Alias = p.ident()
+				im.Alias = p.ident()
 			}
-			im.Names = append(im.Names, in)
-			if !p.got(",") || paren && p.is(")") {
+			imports = append(imports, im)
+			if !p.got(",") {
 				break
 			}
 		}
-		if paren {
-			p.expect(")")
+		p.expectNewline()
+		return imports
+	}
+	im := &ast.Import{Pos: p.pos()}
+	p.expect("from")
+	im.Path = p.importPath()
+	p.expect("import")
+	paren := p.got("(")
+	for {
+		in := &ast.ImportName{Pos: p.pos(), Name: p.ident()}
+		if p.got("as") {
+			in.Alias = p.ident()
+		}
+		im.Names = append(im.Names, in)
+		if !p.got(",") || paren && p.is(")") {
+			break
 		}
 	}
+	if paren {
+		p.expect(")")
+	}
 	p.expectNewline()
-	return im
+	return []*ast.Import{im}
 }
 
 // importPath parses a DottedName (net.http means "net/http") or a string.

@@ -1,0 +1,5 @@
+# One import line can list several paths.
+import strings, path.filepath as fp
+
+func main():
+    print(strings.ToUpper(fp.Ext("a.gim")))

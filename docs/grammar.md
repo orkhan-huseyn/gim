@@ -127,8 +127,9 @@ struct    switch    var       while     true      false     nil
 ```ebnf
 SourceFile   = { newline } { ImportDecl } { TopLevelDecl } eof .
 
-ImportDecl   = "import" ImportPath [ "as" identifier ] newline
+ImportDecl   = "import" ImportSpec { "," ImportSpec } newline
              | "from" ImportPath "import" ImportNames newline .
+ImportSpec   = ImportPath [ "as" identifier ] .
 ImportPath   = DottedName | string_lit .
 DottedName   = identifier { "." identifier } .
 ImportNames  = ImportName { "," ImportName }
@@ -141,6 +142,7 @@ TopLevelDecl = FuncDecl | StructDecl | InterfaceDecl | EnumDecl | TypeDecl newli
 
 - `import net.http` imports the Go path `net/http` and binds `http`.
 - `import "github.com/x/y" as y` imports any Go path.
+- One line can list several paths: `import fmt, os, net.http as h`.
 - All imports come before other declarations, as in Go.
 
 ### Packages and modules

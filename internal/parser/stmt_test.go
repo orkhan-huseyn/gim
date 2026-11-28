@@ -99,6 +99,7 @@ func TestFile(t *testing.T) {
 	src := `import fmt
 import net.http
 import "github.com/x/y" as y
+import os, path.filepath as fp, "github.com/a/b"
 from collections import Deque, Counter as C
 from a import (
     B,
@@ -169,6 +170,9 @@ func g():
 	want := `(import "fmt" _)
 (import "net/http" _)
 (import "github.com/x/y" y)
+(import "os" _)
+(import "path/filepath" fp)
+(import "github.com/a/b" _)
 (import "collections" _ (Deque _) (Counter C))
 (import "a" _ (B _) (D _))
 (const Max _ 10)
@@ -215,6 +219,7 @@ func TestFileErrors(t *testing.T) {
 		{"func f():\n    pass\nimport fmt\n", "t.gim:3:1: imports must come before other declarations"},
 		{"struct P:\n    X: int @json('x')\n", "t.gim:2:12: unknown field decorator @json"},
 		{"import \"\"\n", `t.gim:1:8: invalid import path ""`},
+		{"import fmt,\n", `t.gim:1:12: expected name, found newline`},
 		{"func f(x):\n    pass\n", `t.gim:1:9: expected :, found ")"`},
 		{"func (r) F():\n    pass\n", `t.gim:1:8: expected :, found ")"`},
 		{"func f():\n    switch x:\n        case _:\n            a\n", "t.gim:3:14: use default instead of case _"},
