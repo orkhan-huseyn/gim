@@ -57,10 +57,10 @@ func TestStmt(t *testing.T) {
 		{"for k, v in m.items():\n    pass", "(for (k v) (call (. m items)) (block pass))"},
 		{"outer: for x in xs:\n    for y in ys:\n        continue outer\n    break",
 			"(label outer (for (x) xs (block (for (y) ys (block (continue outer))) (break))))"},
-		{"match x:\n    case 1 | 2:\n        a\n    case _:\n        b",
-			"(match x (case (1 2) (block a)) (case _ (block b)))"},
-		{"match x:\n    case (a | b):\n        c", "(match x (case ((| a b)) (block c)))"},
-		{"match:\n    case x > 0:\n        a", "(match _ (case ((> x 0)) (block a)))"},
+		{"switch x:\n    case 1 | 2:\n        a\n    case _:\n        b",
+			"(switch x (case (1 2) (block a)) (case _ (block b)))"},
+		{"switch x:\n    case (a | b):\n        c", "(switch x (case ((| a b)) (block c)))"},
+		{"switch:\n    case x > 0:\n        a", "(switch _ (case ((> x 0)) (block a)))"},
 
 		// function literals (closure block rule)
 		{"d := func(x: int) -> int:\n    return x * 2\nprint(d(21))",

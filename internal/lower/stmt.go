@@ -46,7 +46,7 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 		return []goast.Stmt{&goast.ForStmt{Cond: l.expr(s.Cond), Body: l.block(s.Body)}}
 	case *ast.ForStmt:
 		return []goast.Stmt{l.forStmt(s)}
-	case *ast.MatchStmt:
+	case *ast.SwitchStmt:
 		sw := &goast.SwitchStmt{Body: &goast.BlockStmt{}}
 		if s.Subject != nil {
 			sw.Tag = l.expr(s.Subject)

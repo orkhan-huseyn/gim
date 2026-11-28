@@ -85,8 +85,8 @@ letters.
 and       as        break     case      chan      const     continue
 defer     deref     elif      else      for       from      func
 go        goto      if        import    in        interface is
-match     mut       not       or        pass      ref       return
-select    struct    var       while     true      false     nil
+mut       not       or        pass      ref       return    select
+struct    switch    var       while     true      false     nil
 ```
 
 `chan`, `defer`, `go`, `goto`, `interface`, `mut` and `select` are reserved for
@@ -224,15 +224,15 @@ ReturnStmt   = "return" [ ExpressionList ] .
 BreakStmt    = "break" [ identifier ] .
 ContinueStmt = "continue" [ identifier ] .
 
-CompoundStmt = IfStmt | WhileStmt | ForStmt | MatchStmt | LabeledStmt .
+CompoundStmt = IfStmt | WhileStmt | ForStmt | SwitchStmt | LabeledStmt .
 IfStmt       = "if" Expression Block { "elif" Expression Block } [ "else" Block ] .
 WhileStmt    = "while" Expression Block .
 ForStmt      = "for" ForTargets "in" Expression Block .
 ForTargets   = identifier [ "," identifier ] .
-MatchStmt    = "match" [ Expression ] ":" newline indent CaseClause { CaseClause } dedent .
+SwitchStmt    = "switch" [ Expression ] ":" newline indent CaseClause { CaseClause } dedent .
 CaseClause   = "case" ( "_" | CaseValue { "|" CaseValue } ) Block .
 CaseValue    = BitXor .
-LabeledStmt  = identifier ":" ( ForStmt | WhileStmt | MatchStmt ) .
+LabeledStmt  = identifier ":" ( ForStmt | WhileStmt | SwitchStmt ) .
 
 ExpressionList = Expression { "," Expression } .
 ```
@@ -254,12 +254,12 @@ ExpressionList = Expression { "," Expression } .
 - `for x in xs` gives the elements of a list or array, the keys of a dict, the
   values of a channel or iterator, and the runes of a string, as Go's `range`
   does. Lowering finds the type with `go/types`.
-- `match` without a subject is the Go `switch` with no tag. Each case then
+- `switch` without a subject has no tag, as in Go. Each case then
   has one `Expression`, which is a condition (for example `case x > 0:`). `|`
   does not separate values there.
 - In `case`, `|` separates values. A case value is parsed at the `BitXor`
   level, so a bitwise or needs parentheses: `case (a | b):`.
-- A label can only be on a loop or a `match`. `goto` comes in Phase 2.
+- A label can only be on a loop or a `switch`. `goto` comes in Phase 2.
 - There are no one-line blocks. `if x: return` is an error. The block always
   starts on a new line.
 
@@ -324,7 +324,7 @@ Literal    = int_lit | float_lit | string_lit | fstring_lit
 
 - `is` and `is not` compare with `nil` only. A later check verifies this.
 - `NamedExpr` is valid only in the condition of `if`, `elif`, `while` and
-  `match`. It becomes the Go init statement: `if (v := f()) > 0:` becomes
+  `switch`. It becomes the Go init statement: `if (v := f()) > 0:` becomes
   `if v := f(); v > 0 {`.
 - `Index` is also used for type arguments: `list[int]()` and
   `heapq.NewHeapByKey[User](...)`. The resolver decides whether the arguments
@@ -417,7 +417,7 @@ FuncLit = "func" Signature Block .
 | 7 | Bitwise not | `^x`, as in Go. There is no `~`. |
 | 8 | `if` with init | Only with a parenthesized `NamedExpr`. |
 | 9 | Dotted imports | `import net.http` means the Go path `net/http`. |
-| 10 | Labels | Only on loops and `match`. |
+| 10 | Labels | Only on loops and `switch`. |
 
 ## 8. Open questions
 

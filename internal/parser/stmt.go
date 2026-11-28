@@ -63,10 +63,10 @@ func (p *parser) stmt() ast.Stmt {
 		s.Iter = p.expr()
 		s.Body = p.block()
 		return s
-	case isOp(t, "match"):
-		return p.matchStmt()
+	case isOp(t, "switch"):
+		return p.switchStmt()
 	case t.Kind == lexer.Ident && isOp(p.peek(1), ":") &&
-		(isOp(p.peek(2), "for") || isOp(p.peek(2), "while") || isOp(p.peek(2), "match")):
+		(isOp(p.peek(2), "for") || isOp(p.peek(2), "while") || isOp(p.peek(2), "switch")):
 		label := p.ident()
 		p.next()
 		return &ast.LabeledStmt{Pos: label.Pos, Label: label, Stmt: p.stmt()}
@@ -152,8 +152,8 @@ func (p *parser) ifStmt() ast.Stmt {
 	return s
 }
 
-func (p *parser) matchStmt() ast.Stmt {
-	s := &ast.MatchStmt{Pos: pos(p.next())}
+func (p *parser) switchStmt() ast.Stmt {
+	s := &ast.SwitchStmt{Pos: pos(p.next())}
 	if !p.is(":") {
 		s.Subject = p.expr()
 	}

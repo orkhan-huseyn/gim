@@ -24,8 +24,8 @@ func TestIndentation(t *testing.T) {
 		{"while a:\n    for x in y:\n        b\n", "while a : NL IN for x in y : NL IN b NL DE DE EOF"},
 		{"func f():\n    a\nfunc g():\n    b\n", "func f ( ) : NL IN a NL DE func g ( ) : NL IN b NL DE EOF"},
 		{"struct P:\n    X: int\n    Y: int\n", "struct P : NL IN X : int NL Y : int NL DE EOF"},
-		{"match x:\n    case 1:\n        a\n    case _:\n        b\n",
-			"match x : NL IN case 1 : NL IN a NL DE case _ : NL IN b NL DE DE EOF"},
+		{"switch x:\n    case 1:\n        a\n    case _:\n        b\n",
+			"switch x : NL IN case 1 : NL IN a NL DE case _ : NL IN b NL DE DE EOF"},
 
 		// blank and comment lines
 		{"\n\na\n", "a NL EOF"},

@@ -77,7 +77,7 @@ func Sexp(n any) string {
 		return list("while", Sexp(n.Cond), block(n.Body))
 	case *ForStmt:
 		return list("for", idents(n.Targets), Sexp(n.Iter), block(n.Body))
-	case *MatchStmt:
+	case *SwitchStmt:
 		var cs []string
 		for _, c := range n.Cases {
 			vals := "_"
@@ -86,7 +86,7 @@ func Sexp(n any) string {
 			}
 			cs = append(cs, list("case", vals, block(c.Body)))
 		}
-		return list("match", Sexp(n.Subject), strings.Join(cs, " "))
+		return list("switch", Sexp(n.Subject), strings.Join(cs, " "))
 	case *LabeledStmt:
 		return list("label", Sexp(n.Label), Sexp(n.Stmt))
 

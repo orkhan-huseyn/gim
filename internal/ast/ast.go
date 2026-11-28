@@ -239,9 +239,9 @@ type (
 		Body    []Stmt
 	}
 
-	// MatchStmt is match Subject. Subject is nil for a match without a
+	// SwitchStmt is switch Subject. Subject is nil for a switch without a
 	// subject.
-	MatchStmt struct {
+	SwitchStmt struct {
 		Pos
 		Subject Expr
 		Cases   []*CaseClause
@@ -255,7 +255,7 @@ type (
 	}
 )
 
-// CaseClause is one case of a match. Values is nil for case _.
+// CaseClause is one case of a switch. Values is nil for case _.
 type CaseClause struct {
 	Pos
 	Values []Expr
@@ -371,7 +371,7 @@ func (*PassStmt) stmtNode()    {}
 func (*IfStmt) stmtNode()      {}
 func (*WhileStmt) stmtNode()   {}
 func (*ForStmt) stmtNode()     {}
-func (*MatchStmt) stmtNode()   {}
+func (*SwitchStmt) stmtNode()  {}
 func (*LabeledStmt) stmtNode() {}
 func (*VarDecl) stmtNode()     {}
 func (*ConstDecl) stmtNode()   {}

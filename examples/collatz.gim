@@ -3,7 +3,7 @@
 func steps(n: int) -> int:
     count := 0
     while n != 1:
-        match n % 2:
+        switch n % 2:
             case 0:
                 n = n // 2
             case _:

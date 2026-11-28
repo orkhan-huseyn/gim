@@ -18,7 +18,7 @@ with `PORT=8080 gim run examples/server.gim`.
 | `fibonacci.gim` | recursion, loops, tuple assignment |
 | `fizzbuzz.gim` | `if`/`elif`/`else`, `range(a, b)` |
 | `primes.gim` | `while`, `bool` results |
-| `collatz.gim` | `match`, `//` |
+| `collatz.gim` | `switch`, `//` |
 | `errors.gim` | errors as values, multiple results, `is not nil` |
 | `server.gim` | an HTTP server: routes, JSON with struct tags, a mutex |
 | `shapes.gim` | interfaces, embedding, `type` declarations, `sort.Interface` |

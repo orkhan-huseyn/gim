@@ -59,8 +59,8 @@ func (e *Error) Error() string {
 var keywords = func() map[string]bool {
 	m := map[string]bool{}
 	for _, w := range strings.Fields(`and as break case chan const continue defer deref elif else
-		for from func go goto if import in interface is match mut not or pass ref return
-		select struct var while true false nil`) {
+		for from func go goto if import in interface is mut not or pass ref return
+		select struct switch var while true false nil`) {
 		m[w] = true
 	}
 	return m
