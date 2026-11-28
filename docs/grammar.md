@@ -210,29 +210,66 @@ enum Level(str):
 
 - The base type is `int` unless the enum names one in parentheses. A base
   type other than an integer type needs a value on every member.
-- In an `int` enum, the first member is 0 and each member without a value is
+- In an integer enum, the first member is 0 and each member without a value is
   one more than the member before it.
-- A member is used as `Color.Red`. It is the Go constant `ColorRed` of type
-  `Color`, the usual Go name for such constants, so Go code can use it. This
-  is the one place where the compiler makes a name (docs/plan.md §5.2).
+- A member is used as `Color.Red`. It is the Go constant `Color_Red` of type
+  `Color`, so Go code can use it too. This is the one place where the
+  compiler makes a name (docs/plan.md §5.2).
 - The compiler also makes a `String()` method that returns the member name
-  (`"Red"`), and `Color.values()`, a list of all members in order.
+  (`"Red"`), and `Color.values()`, a list of all members in declaration order.
 - `switch` works on enums as on any other value. Values that are not members
   are allowed, as in Go: `Color(7)` is valid.
 
-Lowering:
+Lowering uses `iota`. A member with a value starts a new `const` block that
+counts up from that value:
 
 ```go
 type Color int
 
 const (
-	ColorRed Color = 0
-	ColorGreen Color = 1
-	ColorBlue Color = 2
+	Color_Red Color = iota
+	Color_Green
+	Color_Blue
+)
+
+type HTTPStatus int
+
+const (
+	HTTPStatus_OK HTTPStatus = 200 + iota
+	HTTPStatus_Created
+)
+
+const (
+	HTTPStatus_NotFound HTTPStatus = 404 + iota
+)
+
+type Level string
+
+const (
+	Level_Debug Level = "debug"
+	Level_Info  Level = "info"
 )
 
 func (c Color) String() string { ... } // "Red", "Green", "Blue", or "Color(7)"
 ```
+
+#### Enums from Go packages
+
+Go has no enums. It uses typed constants, usually with `iota`:
+`time.Monday` is a constant of type `time.Weekday`. Gim treats these as
+enums:
+
+- The members of a Go type `T` are the exported constants of type `T` in
+  the package that declares `T`. `time.Weekday.Monday` is `time.Monday`.
+- A Go constant named `T_X`, as Gim makes them, is the member `X`. So
+  `colors.Color.Red` works for an enum in another Gim package.
+- `time.Weekday.values()` lists the members, sorted by value. Go export data
+  does not keep the declaration order.
+- The plain Go name still works: `time.Monday` is an ordinary constant. The
+  enum form is the preferred one.
+- The compiler makes no `String()` method for a Go type. It keeps the one the
+  package has, if any.
+- Untyped constants, such as `http.StatusOK`, are not enum members.
 
 ---
 
