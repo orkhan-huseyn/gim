@@ -255,7 +255,7 @@ type (
 	}
 )
 
-// CaseClause is one case of a switch. Values is nil for case _.
+// CaseClause is one case of a switch. Values is nil for default.
 type CaseClause struct {
 	Pos
 	Values []Expr

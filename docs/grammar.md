@@ -83,10 +83,11 @@ letters.
 
 ```
 and       as        break     case      chan      const     continue
-defer     deref     elif      else      for       from      func
-go        goto      if        import    in        interface is
-mut       not       or        pass      ref       return    select
-struct    switch    var       while     true      false     nil
+default   defer     deref     elif      else      for       from
+func      go        goto      if        import    in        interface
+is        mut       not       or        pass      ref       return
+select    struct    switch    var       while     true      false
+nil
 ```
 
 `chan`, `defer`, `go`, `goto`, `interface`, `mut` and `select` are reserved for
@@ -229,8 +230,8 @@ IfStmt       = "if" Expression Block { "elif" Expression Block } [ "else" Block 
 WhileStmt    = "while" Expression Block .
 ForStmt      = "for" ForTargets "in" Expression Block .
 ForTargets   = identifier [ "," identifier ] .
-SwitchStmt    = "switch" [ Expression ] ":" newline indent CaseClause { CaseClause } dedent .
-CaseClause   = "case" ( "_" | CaseValue { "|" CaseValue } ) Block .
+SwitchStmt   = "switch" [ Expression ] ":" newline indent CaseClause { CaseClause } dedent .
+CaseClause   = "case" CaseValue { "|" CaseValue } Block | "default" Block .
 CaseValue    = BitXor .
 LabeledStmt  = identifier ":" ( ForStmt | WhileStmt | SwitchStmt ) .
 

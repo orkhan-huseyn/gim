@@ -80,11 +80,11 @@ func Sexp(n any) string {
 	case *SwitchStmt:
 		var cs []string
 		for _, c := range n.Cases {
-			vals := "_"
-			if c.Values != nil {
-				vals = list("", exprs(c.Values))
+			if c.Values == nil {
+				cs = append(cs, list("default", block(c.Body)))
+			} else {
+				cs = append(cs, list("case", list("", exprs(c.Values)), block(c.Body)))
 			}
-			cs = append(cs, list("case", vals, block(c.Body)))
 		}
 		return list("switch", Sexp(n.Subject), strings.Join(cs, " "))
 	case *LabeledStmt:

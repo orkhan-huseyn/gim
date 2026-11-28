@@ -159,10 +159,14 @@ func (p *parser) switchStmt() ast.Stmt {
 	}
 	p.openBlock()
 	for !p.got(lexer.Dedent) {
+		if p.is("default") {
+			s.Cases = append(s.Cases, &ast.CaseClause{Pos: pos(p.next()), Body: p.block()})
+			continue
+		}
 		c := &ast.CaseClause{Pos: pos(p.expect("case"))}
 		switch t := p.tok(); {
 		case t.Kind == lexer.Ident && t.Text == "_" && isOp(p.peek(1), ":"):
-			p.next() // case _ is the default case; Values stays nil
+			p.errorf(t, "use default instead of case _")
 		case s.Subject == nil:
 			c.Values = []ast.Expr{p.expr()}
 		default:

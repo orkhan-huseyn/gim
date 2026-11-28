@@ -57,8 +57,8 @@ func TestStmt(t *testing.T) {
 		{"for k, v in m.items():\n    pass", "(for (k v) (call (. m items)) (block pass))"},
 		{"outer: for x in xs:\n    for y in ys:\n        continue outer\n    break",
 			"(label outer (for (x) xs (block (for (y) ys (block (continue outer))) (break))))"},
-		{"switch x:\n    case 1 | 2:\n        a\n    case _:\n        b",
-			"(switch x (case (1 2) (block a)) (case _ (block b)))"},
+		{"switch x:\n    case 1 | 2:\n        a\n    default:\n        b",
+			"(switch x (case (1 2) (block a)) (default (block b)))"},
 		{"switch x:\n    case (a | b):\n        c", "(switch x (case ((| a b)) (block c)))"},
 		{"switch:\n    case x > 0:\n        a", "(switch _ (case ((> x 0)) (block a)))"},
 
@@ -181,6 +181,7 @@ func TestFileErrors(t *testing.T) {
 		{"import \"\"\n", `t.gim:1:8: invalid import path ""`},
 		{"func f(x):\n    pass\n", `t.gim:1:9: expected :, found ")"`},
 		{"func (r) F():\n    pass\n", `t.gim:1:8: expected :, found ")"`},
+		{"func f():\n    switch x:\n        case _:\n            a\n", "t.gim:3:14: use default instead of case _"},
 		{"func (r: T):\n    pass\n", `t.gim:1:12: expected name, found ":"`},
 	}
 	for _, c := range cases {

@@ -6,7 +6,7 @@ func steps(n: int) -> int:
         switch n % 2:
             case 0:
                 n = n // 2
-            case _:
+            default:
                 n = 3 * n + 1
         count += 1
     return count
