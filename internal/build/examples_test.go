@@ -2,8 +2,15 @@ package build
 
 import (
 	"bytes"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
+	"time"
 )
 
 // examples maps each examples/<name>.gim to its expected output.
@@ -26,7 +33,7 @@ func TestExamples(t *testing.T) {
 		t.Skip("runs the Go toolchain")
 	}
 	files, _ := filepath.Glob("../../examples/*.gim")
-	if len(files) != len(examples) {
+	if len(files) != len(examples)+1 { // +1: server.gim, see TestServerExample
 		t.Errorf("found %d examples, want %d; update the examples map", len(files), len(examples))
 	}
 	for name, want := range examples {
@@ -40,5 +47,60 @@ func TestExamples(t *testing.T) {
 				t.Errorf("stdout:\n%s\nwant:\n%s", out.String(), want)
 			}
 		})
+	}
+}
+
+// TestServerExample starts examples/server.gim and sends it requests.
+func TestServerExample(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs the Go toolchain")
+	}
+	bin := filepath.Join(t.TempDir(), "server.exe") // .exe so Windows runs it
+	var errOut bytes.Buffer
+	if err := Build([]string{"../../examples/server.gim"}, bin, &errOut); err != nil {
+		t.Fatalf("build: %v\n%s", err, errOut.String())
+	}
+	// Find a free port. Another process could take it before the server
+	// starts, but that is unlikely in a test.
+	l, err := net.Listen("tcp", "localhost:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := l.Addr().(*net.TCPAddr).Port
+	l.Close()
+	cmd := exec.Command(bin)
+	cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(port))
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer cmd.Process.Kill()
+
+	base := "http://localhost:" + strconv.Itoa(port)
+	get := func(path string) (int, string) {
+		resp, err := http.Get(base + path)
+		if err != nil {
+			return 0, err.Error()
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(body)
+	}
+	for start := time.Now(); ; time.Sleep(50 * time.Millisecond) {
+		if code, _ := get("/hello/x"); code == http.StatusOK {
+			break
+		}
+		if time.Since(start) > 10*time.Second {
+			t.Fatal("server did not start")
+		}
+	}
+	for _, c := range []struct{ path, want string }{
+		{"/hello/gim", "Hello, gim!\n"},
+		{"/count", "hits: 1\n"},
+		{"/count", "hits: 2\n"},
+		{"/info", `{"name":"gim","routes":["/hello/{name}","/count","/info"]}` + "\n"},
+	} {
+		if code, body := get(c.path); code != http.StatusOK || body != c.want {
+			t.Errorf("GET %s = %d %q, want 200 %q", c.path, code, body, c.want)
+		}
 	}
 }

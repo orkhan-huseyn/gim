@@ -1,0 +1,51 @@
+# An HTTP server. Run it, then try:
+#   curl localhost:8080/hello/gim
+#   curl localhost:8080/count
+#   curl localhost:8080/info
+
+import encoding.json
+import fmt
+import net.http
+import os
+import sync
+
+# Counter counts requests. Handlers run on many goroutines, so a mutex
+# guards the count.
+struct Counter:
+    mu: sync.Mutex
+    n: int
+
+func (c: ref Counter) Handle(w: http.ResponseWriter, r: ref http.Request):
+    c.mu.Lock()
+    c.n += 1
+    n := c.n
+    c.mu.Unlock()
+    fmt.Fprintln(w, "hits:", n)
+
+struct Info:
+    Name: str @tag('json:"name"')
+    Routes: list[str] @tag('json:"routes"')
+
+func hello(w: http.ResponseWriter, r: ref http.Request):
+    fmt.Fprintf(w, "Hello, %s!\n", r.PathValue("name"))
+
+func info(w: http.ResponseWriter, r: ref http.Request):
+    w.Header().Set("Content-Type", "application/json")
+    json.NewEncoder(w).Encode(Info(Name="gim", Routes=["/hello/{name}", "/count", "/info"]))
+
+func main():
+    port := os.Getenv("PORT")
+    if port == "":
+        port = "8080"
+    counter := ref Counter()
+
+    mux := http.NewServeMux()
+    mux.HandleFunc("GET /hello/{name}", hello)
+    mux.HandleFunc("GET /count", counter.Handle)
+    mux.HandleFunc("GET /info", info)
+
+    print("listening on :" + port)
+    err := http.ListenAndServe(":" + port, mux)
+    if err is not nil:
+        print(err)
+        os.Exit(1)
