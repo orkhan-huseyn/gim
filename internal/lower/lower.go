@@ -158,10 +158,32 @@ func (l *lowerer) decl(d ast.Decl) goast.Decl {
 		}
 		spec := &goast.TypeSpec{Name: id(d.Name.Name), Type: st}
 		return &goast.GenDecl{Doc: l.line(d.Pos), Tok: token.TYPE, Specs: []goast.Spec{spec}}
+	case *ast.InterfaceDecl:
+		it := &goast.InterfaceType{Methods: &goast.FieldList{}}
+		for _, e := range d.Embeds {
+			it.Methods.List = append(it.Methods.List, &goast.Field{Type: l.typ(e)})
+		}
+		for _, m := range d.Methods {
+			it.Methods.List = append(it.Methods.List, &goast.Field{Names: []*goast.Ident{id(m.Name.Name)}, Type: l.funcType(m.Sig)})
+		}
+		spec := &goast.TypeSpec{Name: id(d.Name.Name), Type: it}
+		return &goast.GenDecl{Doc: l.line(d.Pos), Tok: token.TYPE, Specs: []goast.Spec{spec}}
+	case *ast.TypeDecl:
+		g := l.typeDecl(d)
+		g.Doc = l.line(d.Pos)
+		return g
 	}
 	g := l.valueDecl(d.(ast.Stmt))
 	g.Doc = l.line(d.Position())
 	return g
+}
+
+func (l *lowerer) typeDecl(d *ast.TypeDecl) *goast.GenDecl {
+	spec := &goast.TypeSpec{Name: id(d.Name.Name), Type: l.typ(d.Type)}
+	if d.Alias {
+		spec.Assign = 1 // any valid position makes the printer write "="
+	}
+	return &goast.GenDecl{Tok: token.TYPE, Specs: []goast.Spec{spec}}
 }
 
 // valueDecl lowers a VarDecl or ConstDecl.
@@ -216,6 +238,24 @@ func (l *lowerer) typ(t ast.Expr) goast.Expr {
 		if t.Op == "ref" {
 			return &goast.StarExpr{X: l.typ(t.X)}
 		}
+	case *ast.FuncType:
+		ft := &goast.FuncType{Params: &goast.FieldList{}}
+		for _, p := range t.Params {
+			var pt goast.Expr
+			if s, ok := p.(*ast.StarExpr); ok {
+				pt = &goast.Ellipsis{Elt: l.typ(s.X)}
+			} else {
+				pt = l.typ(p)
+			}
+			ft.Params.List = append(ft.Params.List, &goast.Field{Type: pt})
+		}
+		if len(t.Results) > 0 {
+			ft.Results = &goast.FieldList{}
+			for _, r := range t.Results {
+				ft.Results.List = append(ft.Results.List, &goast.Field{Type: l.typ(r)})
+			}
+		}
+		return ft
 	case *ast.IndexExpr:
 		base, _ := t.X.(*ast.Ident)
 		switch {

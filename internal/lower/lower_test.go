@@ -116,7 +116,7 @@ func TestErrors(t *testing.T) {
 		{"struct P:\n    X: int\nfunc f():\n    p := P(*a)\n", "t.gim:4:12: a struct literal cannot have a *spread argument"},
 		{"func f():\n    f(*a, b)\n", "t.gim:2:7: a *spread argument must be the last argument"},
 		{"from a import B\n", "t.gim:1:1: from-imports are not supported yet"},
-		{"func f(x: func(int)):\n    pass\n", "t.gim:1:11: this type is not supported yet"},
+		{"func f(x: set[int]):\n    pass\n", "t.gim:1:14: this type is not supported yet"},
 		{"func f():\n    print(f\"{x}\")\n", "t.gim:2:11: BasicLit is not supported yet"},
 	}
 	for _, c := range cases {

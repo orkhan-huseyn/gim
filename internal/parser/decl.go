@@ -90,6 +90,12 @@ func (p *parser) topDecl() ast.Decl {
 		return d
 	case isOp(t, "struct"):
 		return p.structDecl()
+	case isOp(t, "interface"):
+		return p.interfaceDecl()
+	case p.atTypeDecl():
+		d := p.typeDecl()
+		p.expectNewline()
+		return d
 	case isOp(t, "var"):
 		d := p.varDecl()
 		p.expectNewline()
@@ -105,17 +111,54 @@ func (p *parser) topDecl() ast.Decl {
 	return nil
 }
 
-func (p *parser) structDecl() ast.Decl {
-	d := &ast.StructDecl{Pos: pos(p.expect("struct")), Name: p.ident()}
+// atTypeDecl reports whether a type declaration starts here. type is not a
+// keyword: it is one only before a name, so type(x) is still a call.
+func (p *parser) atTypeDecl() bool {
+	t := p.tok()
+	return t.Kind == lexer.Ident && t.Text == "type" && p.peek(1).Kind == lexer.Ident
+}
+
+// typeDecl parses type Name Type or type Name = Type.
+func (p *parser) typeDecl() *ast.TypeDecl {
+	d := &ast.TypeDecl{Pos: pos(p.next()), Name: p.ident()}
+	d.Alias = p.got("=")
+	d.Type = p.typ()
+	return d
+}
+
+// embeds parses the optional (T1, T2) of a struct or interface.
+func (p *parser) embeds() []ast.Expr {
+	var ts []ast.Expr
 	if p.got("(") {
 		for !p.is(")") {
-			d.Embeds = append(d.Embeds, p.typ())
+			ts = append(ts, p.typ())
 			if !p.got(",") {
 				break
 			}
 		}
 		p.expect(")")
 	}
+	return ts
+}
+
+func (p *parser) interfaceDecl() ast.Decl {
+	d := &ast.InterfaceDecl{Pos: pos(p.expect("interface")), Name: p.ident()}
+	d.Embeds = p.embeds()
+	p.openBlock()
+	for !p.got(lexer.Dedent) {
+		if !p.got("pass") {
+			m := &ast.FuncDecl{Pos: pos(p.expect("func"))}
+			m.Name, m.Sig = p.ident(), p.signature()
+			d.Methods = append(d.Methods, m)
+		}
+		p.expectNewline()
+	}
+	return d
+}
+
+func (p *parser) structDecl() ast.Decl {
+	d := &ast.StructDecl{Pos: pos(p.expect("struct")), Name: p.ident()}
+	d.Embeds = p.embeds()
 	p.openBlock()
 	for !p.got(lexer.Dedent) {
 		if p.got("pass") {

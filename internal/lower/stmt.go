@@ -59,6 +59,8 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 		return []goast.Stmt{&goast.LabeledStmt{Label: id(s.Label.Name), Stmt: l.stmt(s.Stmt)[0]}}
 	case *ast.VarDecl, *ast.ConstDecl:
 		return []goast.Stmt{&goast.DeclStmt{Decl: l.valueDecl(s)}}
+	case *ast.TypeDecl:
+		return []goast.Stmt{&goast.DeclStmt{Decl: l.typeDecl(s)}}
 	}
 	l.errorf(s, "%s is not supported yet", nodeName(s))
 	return nil

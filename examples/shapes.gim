@@ -1,0 +1,72 @@
+# Interfaces and named types.
+
+import fmt
+import math
+import sort
+
+interface Shape:
+    func Area() -> float64
+
+interface Named:
+    func Name() -> str
+
+# A NamedShape has the methods of both interfaces.
+interface NamedShape(Shape, Named):
+    pass
+
+struct Rect:
+    W: float64
+    H: float64
+
+func (r: Rect) Area() -> float64:
+    return r.W * r.H
+
+func (r: Rect) Name() -> str:
+    return "rect"
+
+struct Circle:
+    R: float64
+
+func (c: Circle) Area() -> float64:
+    return math.Pi * c.R * c.R
+
+func (c: Circle) Name() -> str:
+    return "circle"
+
+# ByArea sorts shapes by area. It implements sort.Interface.
+type ByArea list[NamedShape]
+
+func (s: ByArea) Len() -> int:
+    return len(s)
+
+func (s: ByArea) Less(i: int, j: int) -> bool:
+    return s[i].Area() < s[j].Area()
+
+func (s: ByArea) Swap(i: int, j: int):
+    s[i], s[j] = s[j], s[i]
+
+type Celsius float64
+
+func (c: Celsius) String() -> str:
+    return fmt.Sprintf("%.1f°C", float64(c))
+
+type Transform func(float64) -> float64
+type Meters = float64
+
+func apply(t: Transform, x: float64) -> float64:
+    return t(x)
+
+func main():
+    shapes := list[NamedShape]([Rect(3, 4), Circle(1), Rect(1, 1)])
+    sort.Sort(ByArea(shapes))
+    for s in shapes:
+        fmt.Printf("%s %.2f\n", s.Name(), s.Area())
+
+    print(Celsius(21.5))
+    var d: Meters = 2.5
+    double := func(x: float64) -> float64:
+        return x * 2
+    print(apply(double, d))
+
+    type Pair list[int]
+    print(Pair([1, 2]))

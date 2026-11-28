@@ -16,6 +16,7 @@ var examples = map[string]string{
 	"errors":      "42 <nil>\nerror: strconv.Atoi: parsing \"abc\": invalid syntax\n",
 	"linkedlist":  "size: 5 sum: 15\n5\n4\n3\n2\n1\nreversed:\n1\n2\n3\n4\n5\n",
 	"collections": "[2 3 5 7 11] 5\n[1 2.5]\nann 31\nbob 27\ncy 40\n[9 7] 0\n[1 2] [1 2 3]\n[104 105]\n{1 2} true\n[1s 2m0s]\n",
+	"shapes":      "rect 1.00\ncircle 3.14\nrect 12.00\n21.5°C\n5\n[1 2]\n",
 	"structs":     "Rect(3.0 x 4.0) 12\nRect(6.0 x 8.0) 48\nRect(1.0 x 8.0)\nRect(20.0 x 20.0) Rect(1.0 x 8.0)\n",
 }
 

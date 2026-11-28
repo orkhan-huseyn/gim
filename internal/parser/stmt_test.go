@@ -118,6 +118,23 @@ func (r: ref Rect) Scale(f: float64):
 
 func (n: pkg.Node) Get() -> ref ref int:
     return nil
+
+type Celsius float64
+type ID = str
+type Handler func(str, *int) -> (int, error)
+
+interface Shape:
+    func Area() -> float64
+
+interface ReadCloser(io.Reader, Closer):
+    func Close() -> error
+
+interface Empty:
+    pass
+
+func g():
+    type Local int
+    print(type(x))
 `
 	want := `(import "fmt" _)
 (import "net/http" _)
@@ -132,7 +149,14 @@ func (n: pkg.Node) Get() -> ref ref int:
 (func divmod ((a int) (b int)) (int int) (block (return (// a b) (% a b))))
 (struct Node () (field Next (ref Node)))
 (method ((r (ref Rect))) Scale ((f float64)) () (block (*= (. r W) f)))
-(method ((n (. pkg Node))) Get () ((ref (ref int))) (block (return nil)))`
+(method ((n (. pkg Node))) Get () ((ref (ref int))) (block (return nil)))
+(type Celsius float64)
+(alias ID str)
+(type Handler (functype (str (* int)) (int error)))
+(interface Shape () (method Area () (float64)))
+(interface ReadCloser ((. io Reader) Closer) (method Close () (error)))
+(interface Empty ())
+(func g () () (block (type Local int) (call print (call type x))))`
 	f, err := ParseFile("t.gim", []byte(src))
 	if err != nil {
 		t.Fatal(err)

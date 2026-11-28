@@ -289,6 +289,23 @@ type (
 		Body []Stmt
 	}
 
+	// TypeDecl is type Name Type, or type Name = Type when Alias is true.
+	TypeDecl struct {
+		Pos
+		Name  *Ident
+		Alias bool
+		Type  Expr
+	}
+
+	// InterfaceDecl is interface Name(Embeds): Methods. The methods have no
+	// Body.
+	InterfaceDecl struct {
+		Pos
+		Name    *Ident
+		Embeds  []Expr
+		Methods []*FuncDecl
+	}
+
 	// StructDecl is struct Name(Embeds): Fields.
 	StructDecl struct {
 		Pos
@@ -358,8 +375,11 @@ func (*MatchStmt) stmtNode()   {}
 func (*LabeledStmt) stmtNode() {}
 func (*VarDecl) stmtNode()     {}
 func (*ConstDecl) stmtNode()   {}
+func (*TypeDecl) stmtNode()    {}
 
-func (*VarDecl) declNode()    {}
-func (*ConstDecl) declNode()  {}
-func (*FuncDecl) declNode()   {}
-func (*StructDecl) declNode() {}
+func (*VarDecl) declNode()       {}
+func (*ConstDecl) declNode()     {}
+func (*FuncDecl) declNode()      {}
+func (*StructDecl) declNode()    {}
+func (*TypeDecl) declNode()      {}
+func (*InterfaceDecl) declNode() {}

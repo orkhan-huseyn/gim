@@ -70,6 +70,10 @@ func (p *parser) stmt() ast.Stmt {
 		label := p.ident()
 		p.next()
 		return &ast.LabeledStmt{Pos: label.Pos, Label: label, Stmt: p.stmt()}
+	case p.atTypeDecl():
+		s := p.typeDecl()
+		p.eos()
+		return s
 	case t.Kind == lexer.Indent:
 		p.errorf(t, "unexpected indent")
 	}

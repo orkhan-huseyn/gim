@@ -109,6 +109,17 @@ func Sexp(n any) string {
 			}
 		}
 		return list("struct", fields...)
+	case *TypeDecl:
+		if n.Alias {
+			return list("alias", Sexp(n.Name), Sexp(n.Type))
+		}
+		return list("type", Sexp(n.Name), Sexp(n.Type))
+	case *InterfaceDecl:
+		s := []string{Sexp(n.Name), list("", exprs(n.Embeds))}
+		for _, m := range n.Methods {
+			s = append(s, list("method", Sexp(m.Name), params(m.Sig.Params), list("", exprs(m.Sig.Results))))
+		}
+		return list("interface", s...)
 	case *Import:
 		s := []string{fmt.Sprintf("%q", n.Path), Sexp(n.Alias)}
 		for _, in := range n.Names {

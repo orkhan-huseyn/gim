@@ -134,7 +134,8 @@ ImportNames  = ImportName { "," ImportName }
              | "(" ImportName { "," ImportName } [ "," ] ")" .
 ImportName   = identifier [ "as" identifier ] .
 
-TopLevelDecl = FuncDecl | StructDecl | VarDecl newline | ConstDecl newline .
+TopLevelDecl = FuncDecl | StructDecl | InterfaceDecl | TypeDecl newline
+             | VarDecl newline | ConstDecl newline .
 ```
 
 - `import net.http` imports the Go path `net/http` and binds `http`.
@@ -159,6 +160,11 @@ FieldDecl  = identifier ":" Type [ Tag ] newline
            | "pass" newline .
 Tag        = "@" identifier "(" string_lit ")" .
 
+InterfaceDecl = "interface" identifier [ "(" TypeName { "," TypeName } ")" ] ":"
+             newline indent MethodSpec { MethodSpec } dedent .
+MethodSpec = "func" identifier Signature newline
+           | "pass" newline .
+TypeDecl   = "type" identifier [ "=" ] Type .
 VarDecl    = "var" identifier ":" Type [ "=" Expression ]
            | "var" identifier "=" Expression .
 ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
@@ -171,6 +177,12 @@ ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
 - The names in `struct Dog(Animal):` are embedded fields.
 - The only tag name is `tag`: `Name: str @tag('json:"name"')`.
 - An empty struct has one `pass` line.
+- The names in `interface ReadCloser(Reader, Closer):` are embedded
+  interfaces. An interface with no methods of its own has one `pass` line.
+- `type Celsius float64` declares a new type and `type ID = str` an alias, as
+  in Go. A `TypeDecl` is also a statement, for a local type.
+- `type` is not a keyword. It starts a declaration only when a name follows
+  it, so `type(x)` is still a call.
 
 ---
 
@@ -200,7 +212,7 @@ Statement    = SimpleStmt EOS | CompoundStmt .
 EOS          = newline | (* nothing, when the previous token is dedent *) .
 
 SimpleStmt   = ExprStmt | ShortVarDecl | Assignment | AugAssignment
-             | VarDecl | ConstDecl | ReturnStmt | BreakStmt | ContinueStmt
+             | VarDecl | ConstDecl | TypeDecl | ReturnStmt | BreakStmt | ContinueStmt
              | "pass" .
 ExprStmt     = Expression .
 ShortVarDecl = ExpressionList ":=" ExpressionList .

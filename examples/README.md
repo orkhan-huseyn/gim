@@ -18,6 +18,7 @@ user cache directory, so nothing is written next to the examples.
 | `primes.gim` | `while`, `bool` results |
 | `collatz.gim` | `match`, `//` |
 | `errors.gim` | errors as values, multiple results, `is not nil` |
+| `shapes.gim` | interfaces, embedding, `type` declarations, `sort.Interface` |
 | `structs.gim` | structs, methods, `ref` and `deref`, `String()` |
 | `collections.gim` | lists, dicts and arrays, typed literals |
 | `linkedlist.gim` | `ref` pointers, `nil`, pointer receivers |
