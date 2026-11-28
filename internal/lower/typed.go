@@ -94,9 +94,14 @@ func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 		pkg, _ = conf.Check(cfg.Path, fset, append(gofiles, ph), info)
 	}
 	check()
-	// Lambdas get their types from their targets. A lambda inside another
-	// lambda can need a second round, after the outer one has types.
-	for lambdas(gofiles, info, pkg, hidden) {
+	// Lambdas get their types from their targets, and comprehensions from
+	// their elements. A lambda or comprehension inside another one can need
+	// a second round, after the inner or outer one has types.
+	for {
+		changed := lambdas(gofiles, info, pkg, hidden)
+		if !comps(gofiles, info, pkg) && !changed {
+			break
+		}
 		for i, gf := range gofiles {
 			var buf bytes.Buffer
 			if err := format.Node(&buf, fset, gf); err != nil {
@@ -110,6 +115,9 @@ func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 	}
 	for _, gf := range gofiles {
 		if err := untypedLambda(gf, fset); err != nil {
+			return nil, err
+		}
+		if err := untypedComp(gf, fset); err != nil {
 			return nil, err
 		}
 	}

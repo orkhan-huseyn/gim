@@ -1,0 +1,20 @@
+# Comprehensions build a list or a dict, as in Python.
+import strings
+
+struct User:
+    Name: str
+    Age: int
+
+func main():
+    xs := [3, -1, 4, -1, 5]
+    print([x * 2 for x in xs if x > 0])
+    users := [User("Ada", 36), User("Bob", 17)]
+    adults := [u.Name for u in users if u.Age >= 18]
+    for name in adults:
+        print(name)
+    ages := {u.Name: u.Age for u in users}
+    for name, age in ages.items():
+        print(name, age)
+    print([f"{i}:{w}" for i, w in enumerate(strings.Fields("go gim"))])
+    print([[y * x for y in range(3)] for x in range(1, 3)])
+    print({k: len(k) for k in ["a", "bb"] if k != ""})

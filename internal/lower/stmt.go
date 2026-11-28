@@ -285,6 +285,10 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		return &goast.FuncLit{Type: l.funcType(x.Sig), Body: l.block(x.Body)}
 	case *ast.Lambda:
 		return l.lambda(x)
+	case *ast.ListComp:
+		return l.listComp(x)
+	case *ast.DictComp:
+		return l.dictComp(x)
 	case *ast.ListLit:
 		if len(x.Elts) == 0 {
 			l.errorf(x, "an empty list needs a type, for example list[int]()")

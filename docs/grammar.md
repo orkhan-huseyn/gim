@@ -10,8 +10,7 @@ literal keyword or operator.
 **Scope.** Imports, functions, variables, constants, control flow, structs,
 methods, `ref`/`deref`, lists, dicts, closures, interfaces, generics, enums,
 type switches and assertions, channels, `go`, `defer`, `select`, `goto`,
-`fallthrough`, f-strings, e-strings and lambdas. Comprehensions are parsed but
-not lowered yet. Later phases add tuple values and decorators.
+`fallthrough`, f-strings, e-strings, lambdas and comprehensions. Later phases add tuple values and decorators.
 
 ---
 
@@ -563,6 +562,11 @@ CompIf   = "if" OrExpr .
   makes a comprehension. `,` or `]` makes a list literal.
 - `CompFor` and `CompIf` use `OrExpr`, so a lambda in these positions needs
   parentheses.
+- A `for` clause takes the same targets as a `for` loop: `for x in xs`,
+  `for i, v in enumerate(xs)`, `for k, v in m.items()`, `for i in range(n)`.
+- The element type comes from the expression. `[x * 2 for x in xs if x > 0]`
+  lowers to a function that appends to a `[]int` in a loop and returns it;
+  a dict comprehension fills a `map[K]V`.
 
 ### 6.5 Lambdas
 
