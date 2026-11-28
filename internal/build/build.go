@@ -1,5 +1,5 @@
-// Package build compiles Gim files to Go and runs the Go toolchain on them
-// (docs/plan.md §4.2). Generated files live in the user cache directory, so
+// Package build compiles Gim files to Go and runs the Go toolchain on them.
+// Generated files live in the user cache directory, so
 // the source directory stays clean and needs no go.mod or gim.mod.
 package build
 
@@ -107,7 +107,7 @@ func Build(files []string, out string, stderr io.Writer) error {
 	}
 	// The files are named on the command line, so Go builds them as one
 	// package without a go.mod.
-	// shortcut: only standard library imports work until gim.mod exists (docs/plan.md §4.2).
+	// shortcut: only standard library imports work until gim.mod exists.
 	cmd := exec.Command("go", append([]string{"build", "-o", abs}, goFiles...)...)
 	cmd.Dir = cache
 	msgs, err := cmd.CombinedOutput()

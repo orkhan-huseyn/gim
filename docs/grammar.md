@@ -231,7 +231,7 @@ enum Level(str):
   one more than the member before it.
 - A member is used as `Color.Red`. It is the Go constant `Color_Red` of type
   `Color`, so Go code can use it too. This is the one place where the
-  compiler makes a name (docs/plan.md §5.2).
+  compiler makes a name; all other Gim names are the Go names.
 - The compiler also makes a `String()` method that returns the member name
   (`"Red"`), and `Color.values()`, a list of all members in declaration order.
 - `switch` works on enums as on any other value. Values that are not members

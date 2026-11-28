@@ -42,8 +42,7 @@ func placeholderArg(x goast.Expr, name string) (goast.Expr, bool) {
 	return c.Args[0], true
 }
 
-// Package lowers the files of one package to Go source (docs/plan.md §4.3):
-// pass 1, a type check with go/types, then pass 2. names are the .gim paths
+// Package lowers the files of one package to Go source: pass 1, a type check with go/types, then pass 2. names are the .gim paths
 // written in errors and //line comments.
 func Package(files []*ast.File, names []string) ([][]byte, error) {
 	decls := packageDecls(files...)

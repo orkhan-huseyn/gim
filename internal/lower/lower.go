@@ -1,6 +1,6 @@
-// Package lower turns a Gim syntax tree into Go source code. This is pass 1
-// of docs/plan.md §4.3. Syntax that needs type information is rejected with a
-// "not supported yet" error until the type-check pass exists.
+// Package lower turns a Gim syntax tree into Go source code in two passes.
+// Pass 1 (this file and stmt.go) writes Go, with placeholder calls where it
+// needs types. After a go/types check, pass 2 replaces them (typed.go).
 package lower
 
 import (
