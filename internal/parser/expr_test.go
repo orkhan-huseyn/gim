@@ -14,7 +14,7 @@ func TestExpr(t *testing.T) {
 		{"42", "42"},
 		{`"s"`, `"s"`},
 		{`f"{x}"`, `f"{x}"`},
-		{"None", "None"},
+		{"nil", "nil"},
 		{"(x)", "x"},
 
 		// precedence (Python order)
@@ -46,8 +46,8 @@ func TestExpr(t *testing.T) {
 		// comparisons
 		{"x in xs", "(in x xs)"},
 		{"x not in xs", "(not in x xs)"},
-		{"p is None", "(is p None)"},
-		{"p is not None", "(is not p None)"},
+		{"p is nil", "(is p nil)"},
+		{"p is not nil", "(is not p nil)"},
 
 		// primary expressions
 		{"a.b.c", "(. (. a b) c)"},

@@ -17,6 +17,6 @@ func main():
     p := Point(1, 2)
     q := ref p
     q.Move(10, 10)
-    n := ref Node(Value=p.Sum(), Next=None)
-    if n.Next is None:
+    n := ref Node(Value=p.Sum(), Next=nil)
+    if n.Next is nil:
         print(deref q, n.Value)

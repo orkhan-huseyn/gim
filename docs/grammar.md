@@ -86,7 +86,7 @@ and       as        break     case      chan      const     continue
 defer     deref     elif      else      for       from      func
 go        goto      if        import    in        interface is
 match     mut       not       or        pass      ref       return
-select    struct    var       while     True      False     None
+select    struct    var       while     true      false     nil
 ```
 
 `chan`, `defer`, `go`, `goto`, `interface`, `mut` and `select` are reserved for
@@ -307,10 +307,10 @@ Operand    = Literal | identifier | "(" Expression ")" | NamedExpr
            | ListLit | DictLit | ListComp | DictComp | FuncLit .
 NamedExpr  = "(" identifier ":=" Expression ")" .
 Literal    = int_lit | float_lit | string_lit | fstring_lit
-           | "True" | "False" | "None" .
+           | "true" | "false" | "nil" .
 ```
 
-- `is` and `is not` compare with `None` only. A later check verifies this.
+- `is` and `is not` compare with `nil` only. A later check verifies this.
 - `NamedExpr` is valid only in the condition of `if`, `elif`, `while` and
   `match`. It becomes the Go init statement: `if (v := f()) > 0:` becomes
   `if v := f(); v > 0 {`.
@@ -318,7 +318,7 @@ Literal    = int_lit | float_lit | string_lit | fstring_lit
   `heapq.NewHeapByKey[User](...)`. The resolver decides whether the arguments
   are values or types.
 - `ref T` is the Go pointer type `*T`. `ref x` is `&x` and `deref p` is `*p`.
-  `p is None` checks for a nil pointer.
+  `p is nil` checks for a nil pointer.
 - A call is a struct literal when it has keyword arguments, or when it calls a
   struct declared in the package: `Point(X=1, Y=2)` is `Point{X: 1, Y: 2}`,
   `Point(1, 2)` is `Point{1, 2}` and `ref Node(Value=1)` is `&Node{Value: 1}`.

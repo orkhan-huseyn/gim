@@ -17,6 +17,6 @@ user cache directory, so nothing is written next to the examples.
 | `fizzbuzz.gim` | `if`/`elif`/`else`, `range(a, b)` |
 | `primes.gim` | `while`, `bool` results |
 | `collatz.gim` | `match`, `//` |
-| `errors.gim` | errors as values, multiple results, `is not None` |
+| `errors.gim` | errors as values, multiple results, `is not nil` |
 | `structs.gim` | structs, methods, `ref` and `deref`, `String()` |
-| `linkedlist.gim` | `ref` pointers, `None`, pointer receivers |
+| `linkedlist.gim` | `ref` pointers, `nil`, pointer receivers |

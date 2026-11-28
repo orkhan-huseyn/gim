@@ -14,4 +14,4 @@ func main():
         print(r)
     for _ in strings.Fields("a b"):
         print("x")
-    print(keyLengths(None))
+    print(keyLengths(nil))

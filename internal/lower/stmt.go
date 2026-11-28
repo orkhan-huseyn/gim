@@ -141,14 +141,6 @@ func paren(x goast.Expr) goast.Expr {
 func (l *lowerer) expr(x ast.Expr) goast.Expr {
 	switch x := x.(type) {
 	case *ast.Ident:
-		switch x.Name {
-		case "True":
-			return id("true")
-		case "False":
-			return id("false")
-		case "None":
-			return id("nil")
-		}
 		return id(x.Name)
 	case *ast.BasicLit:
 		switch x.Kind {

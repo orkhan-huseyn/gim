@@ -35,7 +35,7 @@ type Decl interface {
 
 // Expressions and types.
 type (
-	// Ident is a name. True, False and None are also Idents.
+	// Ident is a name. true, false and nil are also Idents.
 	Ident struct {
 		Pos
 		Name string

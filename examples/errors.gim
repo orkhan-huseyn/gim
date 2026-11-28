@@ -4,14 +4,14 @@ import strconv
 # double parses s and doubles it. It returns an error if s is not a number.
 func double(s: str) -> (int, error):
     n, err := strconv.Atoi(s)
-    if err is not None:
+    if err is not nil:
         return 0, err
-    return n * 2, None
+    return n * 2, nil
 
 func main():
     n, err := double("21")
     print(n, err)
 
     _, err = double("abc")
-    if err is not None:
+    if err is not nil:
         print("error:", err)

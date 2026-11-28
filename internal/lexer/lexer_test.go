@@ -56,7 +56,7 @@ func TestTokens(t *testing.T) {
 }
 
 func TestKinds(t *testing.T) {
-	src := `x True 1_000 0x1F 0o17 0b1 0 1.5 1e3 .5 0x1p-2 "s\"q" 's' r"\d" f"{x:.2f}" rf'{y}' '''t''' + ünï`
+	src := `x true 1_000 0x1F 0o17 0b1 0 1.5 1e3 .5 0x1p-2 "s\"q" 's' r"\d" f"{x:.2f}" rf'{y}' '''t''' + ünï`
 	want := []Kind{Ident, Keyword, Int, Int, Int, Int, Int, Float, Float, Float, Float,
 		String, String, String, FString, FString, String, Op, Ident, Newline, EOF}
 	toks, err := Lex("t.gim", []byte(src))

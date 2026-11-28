@@ -2,13 +2,13 @@
 
 func isPrime(n: int) -> bool:
     if n < 2:
-        return False
+        return false
     d := 2
     while d * d <= n:
         if n % d == 0:
-            return False
+            return false
         d += 1
-    return True
+    return true
 
 func main():
     count := 0

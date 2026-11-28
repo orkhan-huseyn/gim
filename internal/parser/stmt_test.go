@@ -50,7 +50,7 @@ func TestStmt(t *testing.T) {
 			"(if a (block b) (block (if c (block d) (block e))))"},
 		{"if (v := f()) > 0:\n    g(v)", "(if (> (:= v (call f)) 0) (block (call g v)))"},
 		{"while i < n:\n    i += 1", "(while (< i n) (block (+= i 1)))"},
-		{"while True:\n    break", "(while True (block (break)))"},
+		{"while true:\n    break", "(while true (block (break)))"},
 		{"for i in range(10):\n    pass", "(for (i) (call range 10) (block pass))"},
 		{"for i, v in enumerate(xs):\n    print(v)",
 			"(for (i v) (call enumerate xs) (block (call print v)))"},
@@ -117,7 +117,7 @@ func (r: ref Rect) Scale(f: float64):
     r.W *= f
 
 func (n: pkg.Node) Get() -> ref ref int:
-    return None
+    return nil
 `
 	want := `(import "fmt" _)
 (import "net/http" _)
@@ -132,7 +132,7 @@ func (n: pkg.Node) Get() -> ref ref int:
 (func divmod ((a int) (b int)) (int int) (block (return (// a b) (% a b))))
 (struct Node () (field Next (ref Node)))
 (method ((r (ref Rect))) Scale ((f float64)) () (block (*= (. r W) f)))
-(method ((n (. pkg Node))) Get () ((ref (ref int))) (block (return None)))`
+(method ((n (. pkg Node))) Get () ((ref (ref int))) (block (return nil)))`
 	f, err := ParseFile("t.gim", []byte(src))
 	if err != nil {
 		t.Fatal(err)

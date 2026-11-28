@@ -17,7 +17,7 @@ func (l: ref List) Push(v: int):
 func (l: ref List) Reverse():
     var prev: ref Node
     cur := l.Head
-    while cur is not None:
+    while cur is not nil:
         next := cur.Next
         cur.Next = prev
         prev = cur
@@ -28,14 +28,14 @@ func (l: ref List) Reverse():
 func (l: List) Sum() -> int:
     total := 0
     n := l.Head
-    while n is not None:
+    while n is not nil:
         total += n.Value
         n = n.Next
     return total
 
 func (l: List) Print():
     n := l.Head
-    while n is not None:
+    while n is not nil:
         print(n.Value)
         n = n.Next
 
