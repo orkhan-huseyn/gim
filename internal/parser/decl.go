@@ -85,7 +85,9 @@ func (p *parser) topDecl() ast.Decl {
 			d.Recv.Type = p.typ()
 			p.expect(")")
 		}
-		d.Name, d.Sig = p.ident(), p.signature()
+		d.Name = p.ident()
+		d.TypeParams = p.typeParams()
+		d.Sig = p.signature()
 		d.Body = p.block()
 		return d
 	case isOp(t, "struct"):
@@ -123,9 +125,50 @@ func (p *parser) atTypeDecl() bool {
 // typeDecl parses type Name Type or type Name = Type.
 func (p *parser) typeDecl() *ast.TypeDecl {
 	d := &ast.TypeDecl{Pos: pos(p.next()), Name: p.ident()}
+	d.TypeParams = p.typeParams()
 	d.Alias = p.got("=")
 	d.Type = p.typ()
 	return d
+}
+
+// typeParams parses the optional [T: Constraint, U] after a declared name.
+func (p *parser) typeParams() []*ast.TypeParam {
+	if !p.got("[") {
+		return nil
+	}
+	var tps []*ast.TypeParam
+	for !p.is("]") {
+		tp := &ast.TypeParam{Pos: p.pos(), Name: p.ident()}
+		if p.got(":") {
+			tp.Constraint = p.constraint()
+		}
+		tps = append(tps, tp)
+		if !p.got(",") {
+			break
+		}
+	}
+	p.expect("]")
+	if len(tps) == 0 {
+		p.errorf(p.tok(), "expected a type parameter")
+	}
+	return tps
+}
+
+// constraint parses a type set: Term { "|" Term }, Term = [ "~" ] Type.
+func (p *parser) constraint() ast.Expr {
+	term := func() ast.Expr {
+		if p.is("~") {
+			t := p.next()
+			return &ast.UnaryExpr{Pos: pos(t), Op: "~", X: p.typ()}
+		}
+		return p.typ()
+	}
+	x := term()
+	for p.is("|") {
+		t := p.next()
+		x = &ast.BinaryExpr{Pos: pos(t), Op: "|", X: x, Y: term()}
+	}
+	return x
 }
 
 // embeds parses the optional (T1, T2) of a struct or interface.
@@ -145,13 +188,18 @@ func (p *parser) embeds() []ast.Expr {
 
 func (p *parser) interfaceDecl() ast.Decl {
 	d := &ast.InterfaceDecl{Pos: pos(p.expect("interface")), Name: p.ident()}
+	d.TypeParams = p.typeParams()
 	d.Embeds = p.embeds()
 	p.openBlock()
 	for !p.got(lexer.Dedent) {
-		if !p.got("pass") {
-			m := &ast.FuncDecl{Pos: pos(p.expect("func"))}
+		switch {
+		case p.got("pass"):
+		case p.is("func"):
+			m := &ast.FuncDecl{Pos: pos(p.next())}
 			m.Name, m.Sig = p.ident(), p.signature()
 			d.Methods = append(d.Methods, m)
+		default:
+			d.Types = append(d.Types, p.constraint())
 		}
 		p.expectNewline()
 	}
@@ -178,6 +226,7 @@ func (p *parser) enumDecl() ast.Decl {
 
 func (p *parser) structDecl() ast.Decl {
 	d := &ast.StructDecl{Pos: pos(p.expect("struct")), Name: p.ident()}
+	d.TypeParams = p.typeParams()
 	d.Embeds = p.embeds()
 	p.openBlock()
 	for !p.got(lexer.Dedent) {

@@ -293,27 +293,31 @@ type (
 	// FuncDecl is a top-level function, or a method when Recv is not nil.
 	FuncDecl struct {
 		Pos
-		Recv *Param
-		Name *Ident
-		Sig  *Signature
-		Body []Stmt
+		Recv       *Param
+		Name       *Ident
+		TypeParams []*TypeParam
+		Sig        *Signature
+		Body       []Stmt
 	}
 
 	// TypeDecl is type Name Type, or type Name = Type when Alias is true.
 	TypeDecl struct {
 		Pos
-		Name  *Ident
-		Alias bool
-		Type  Expr
+		Name       *Ident
+		TypeParams []*TypeParam
+		Alias      bool
+		Type       Expr
 	}
 
 	// InterfaceDecl is interface Name(Embeds): Methods. The methods have no
-	// Body.
+	// Body. Types are the type set lines, such as int | ~float64.
 	InterfaceDecl struct {
 		Pos
-		Name    *Ident
-		Embeds  []Expr
-		Methods []*FuncDecl
+		Name       *Ident
+		TypeParams []*TypeParam
+		Embeds     []Expr
+		Methods    []*FuncDecl
+		Types      []Expr
 	}
 
 	// EnumDecl is enum Name(Base): Members. Base can be nil.
@@ -327,11 +331,21 @@ type (
 	// StructDecl is struct Name(Embeds): Fields.
 	StructDecl struct {
 		Pos
-		Name   *Ident
-		Embeds []Expr
-		Fields []*Field
+		Name       *Ident
+		TypeParams []*TypeParam
+		Embeds     []Expr
+		Fields     []*Field
 	}
 )
+
+// TypeParam is Name: Constraint in [T: cmp.Ordered]. Constraint is nil for
+// any. A constraint can be a union such as int | ~float64: a BinaryExpr with
+// Op "|" and UnaryExprs with Op "~".
+type TypeParam struct {
+	Pos
+	Name       *Ident
+	Constraint Expr
+}
 
 // EnumMember is Name = Value in an enum. Value can be nil.
 type EnumMember struct {

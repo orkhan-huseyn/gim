@@ -100,9 +100,10 @@ false     nil
 +    -    *    /    //   %    &    |    ^    <<   >>   &^
 +=   -=   *=   /=   //=  %=   &=   |=   ^=   <<=  >>=  &^=
 ==   !=   <    <=   >    >=   =    :=   ->   @
-(    )    [    ]    {    }    ,    :    .
+(    )    [    ]    {    }    ,    :    .    ?    ~
 ```
 
+`?` appears only in `as?`, and `~` only in type sets (§3).
 `<-` is reserved for Phase 2. The lexer uses the longest match. For example,
 `//=` is one token.
 
@@ -148,24 +149,29 @@ TopLevelDecl = FuncDecl | StructDecl | InterfaceDecl | EnumDecl | TypeDecl newli
 ## 3. Declarations
 
 ```ebnf
-FuncDecl   = "func" [ Receiver ] identifier Signature Block .
+FuncDecl   = "func" [ Receiver ] identifier [ TypeParams ] Signature Block .
 Receiver   = "(" identifier ":" Type ")" .
 Signature  = Parameters [ "->" Result ] .
 Parameters = "(" [ Param { "," Param } [ "," ] ] ")" .
 Param      = [ "*" ] identifier ":" Type .
 Result     = Type | "(" Type { "," Type } [ "," ] ")" .
 
-StructDecl = "struct" identifier [ "(" TypeName { "," TypeName } ")" ] ":"
+StructDecl = "struct" identifier [ TypeParams ] [ "(" TypeName { "," TypeName } ")" ] ":"
              newline indent FieldDecl { FieldDecl } dedent .
 FieldDecl  = identifier ":" Type [ Tag ] newline
            | "pass" newline .
 Tag        = "@" identifier "(" string_lit ")" .
 
-InterfaceDecl = "interface" identifier [ "(" TypeName { "," TypeName } ")" ] ":"
+InterfaceDecl = "interface" identifier [ TypeParams ] [ "(" TypeName { "," TypeName } ")" ] ":"
              newline indent MethodSpec { MethodSpec } dedent .
 MethodSpec = "func" identifier Signature newline
+           | TypeSet newline
            | "pass" newline .
-TypeDecl   = "type" identifier [ "=" ] Type .
+TypeDecl   = "type" identifier [ TypeParams ] [ "=" ] Type .
+TypeParams = "[" TypeParam { "," TypeParam } [ "," ] "]" .
+TypeParam  = identifier [ ":" TypeSet ] .
+TypeSet    = TypeTerm { "|" TypeTerm } .
+TypeTerm   = [ "~" ] Type .
 EnumDecl   = "enum" identifier [ "(" Type ")" ] ":"
              newline indent EnumMember { EnumMember } dedent .
 EnumMember = identifier [ "=" Expression ] newline .
@@ -187,6 +193,15 @@ ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
   in Go. A `TypeDecl` is also a statement, for a local type.
 - `enum Color:` declares the type `Color` and one constant per member. Gim
   has no `iota`: an enum replaces it. See *Enums* below.
+- **Generics.** `func Max[T: cmp.Ordered](a: T, b: T) -> T:` declares a
+  type parameter `T` with the constraint `cmp.Ordered`. `[T]` alone means
+  `[T any]`. Structs, interfaces and `type` declarations take type parameters
+  the same way: `struct Stack[T]:`. A method uses the type parameters of its
+  receiver, `func (s: ref Stack[T]) Push(v: T):`, and cannot declare its own,
+  as in Go.
+- A `TypeSet` line in an interface, such as `~int | ~float64`, limits the
+  types that satisfy it, as in Go. `~T` means any type whose underlying type
+  is `T`. `~` is valid only in a type set.
 - `type` is not a keyword. It starts a declaration only when a name follows
   it, so `type(x)` is still a call.
 
@@ -287,6 +302,11 @@ ParamType = [ "*" ] Type .
 - `list[T]`, `dict[K, V]` and `array[T, N]` are type names with type
   arguments. The `N` of `array` is a constant expression.
 - `str`, `int`, `float64` and the other basic types are identifiers.
+- Any other type name with type arguments is a generic type: `Stack[int]`,
+  `Pair[str, int]`. `Stack[int]()` and `Pair[str, int](Key="a")` are struct
+  literals, and `Max[float64](1, 2)` calls a generic function with explicit
+  type arguments.
+- A type can also be a value, as in Go: `make(list[int], 0, n)`.
 
 ---
 

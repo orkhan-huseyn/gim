@@ -136,6 +136,18 @@ interface ReadCloser(io.Reader, Closer):
 interface Empty:
     pass
 
+func Max[T: cmp.Ordered, U](a: T) -> T:
+    return a
+
+struct Stack[T]:
+    items: list[T]
+
+type Set[K: comparable] = dict[K, bool]
+
+interface Number[T]:
+    ~int | float64
+    func Get() -> T
+
 enum Color:
     Red
     Green = 5
@@ -167,6 +179,10 @@ func g():
 (interface Shape () (method Area () (float64)))
 (interface ReadCloser ((. io Reader) Closer) (method Close () (error)))
 (interface Empty ())
+(func (Max (T (. cmp Ordered)) (U _)) ((a T)) (T) (block (return a)))
+(struct (Stack (T _)) () (field items (index list T)))
+(alias (Set (K comparable)) (index dict K bool))
+(interface (Number (T _)) () (method Get () (T)) (types (| (~ int) float64)))
 (enum Color _ (Red _) (Green 5))
 (enum Level str (Info "info"))
 (func g () () (block (type Local int) (call print (call type x))))`

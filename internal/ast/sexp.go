@@ -106,9 +106,9 @@ func Sexp(n any) string {
 		if n.Recv != nil {
 			return list("method", params([]*Param{n.Recv}), Sexp(n.Name), params(n.Sig.Params), list("", exprs(n.Sig.Results)), block(n.Body))
 		}
-		return list("func", Sexp(n.Name), params(n.Sig.Params), list("", exprs(n.Sig.Results)), block(n.Body))
+		return list("func", generic(n.Name, n.TypeParams), params(n.Sig.Params), list("", exprs(n.Sig.Results)), block(n.Body))
 	case *StructDecl:
-		fields := []string{Sexp(n.Name), list("", exprs(n.Embeds))}
+		fields := []string{generic(n.Name, n.TypeParams), list("", exprs(n.Embeds))}
 		for _, f := range n.Fields {
 			if f.Tag == "" {
 				fields = append(fields, list("field", Sexp(f.Name), Sexp(f.Type)))
@@ -119,9 +119,9 @@ func Sexp(n any) string {
 		return list("struct", fields...)
 	case *TypeDecl:
 		if n.Alias {
-			return list("alias", Sexp(n.Name), Sexp(n.Type))
+			return list("alias", generic(n.Name, n.TypeParams), Sexp(n.Type))
 		}
-		return list("type", Sexp(n.Name), Sexp(n.Type))
+		return list("type", generic(n.Name, n.TypeParams), Sexp(n.Type))
 	case *EnumDecl:
 		s := []string{Sexp(n.Name), Sexp(n.Base)}
 		for _, m := range n.Members {
@@ -129,9 +129,12 @@ func Sexp(n any) string {
 		}
 		return list("enum", s...)
 	case *InterfaceDecl:
-		s := []string{Sexp(n.Name), list("", exprs(n.Embeds))}
+		s := []string{generic(n.Name, n.TypeParams), list("", exprs(n.Embeds))}
 		for _, m := range n.Methods {
 			s = append(s, list("method", Sexp(m.Name), params(m.Sig.Params), list("", exprs(m.Sig.Results))))
+		}
+		for _, t := range n.Types {
+			s = append(s, list("types", Sexp(t)))
 		}
 		return list("interface", s...)
 	case *Import:
@@ -224,6 +227,19 @@ func params(ps []*Param) string {
 		default:
 			s[i] = list("", p.Name.Name, Sexp(p.Type))
 		}
+	}
+	return list("", s...)
+}
+
+// generic is the name of a declaration, with its type parameters if any:
+// (Max (T cmp.Ordered)).
+func generic(name *Ident, tps []*TypeParam) string {
+	if len(tps) == 0 {
+		return Sexp(name)
+	}
+	s := []string{Sexp(name)}
+	for _, tp := range tps {
+		s = append(s, list("", Sexp(tp.Name), Sexp(tp.Constraint)))
 	}
 	return list("", s...)
 }

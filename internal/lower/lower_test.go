@@ -85,6 +85,9 @@ func TestExprs(t *testing.T) {
 		{"[1, 2]", "[]int{1, 2}"},
 		{"x as int + 1", "x.(int) + 1"},
 		{"str(b)", "string(b)"},
+		{"make(dict[str, list[int]], 4)", "make(map[string][]int, 4)"},
+		{"Max[float64](1, 2)", "Max[float64](1, 2)"},
+		{"Pair[str, int](Key=k)", "Pair[string, int]{Key: k}"},
 		{"deref p as T", "(*p).(T)"},
 		{"[1, 2.5]", "[]float64{1, 2.5}"},
 		{`{"a": [1]}`, `map[string][]int{"a": []int{1}}`},
@@ -127,7 +130,8 @@ func TestErrors(t *testing.T) {
 		{"struct P:\n    X: int\nfunc f():\n    p := P(*a)\n", "t.gim:4:12: a struct literal cannot have a *spread argument"},
 		{"func f():\n    f(*a, b)\n", "t.gim:2:7: a *spread argument must be the last argument"},
 		{"from a import B\n", "t.gim:1:1: from-imports are not supported yet"},
-		{"func f(x: set[int]):\n    pass\n", "t.gim:1:14: this type is not supported yet"},
+		{"func f(x: list[int, int]):\n    pass\n", "t.gim:1:15: wrong number of type arguments; write list[T]"},
+		{"struct S[T]:\n    X: T\nfunc (s: S[T]) M[U]():\n    pass\n", "t.gim:3:18: a method cannot have type parameters"},
 		{"func f():\n    print(f\"{x}\")\n", "t.gim:2:11: BasicLit is not supported yet"},
 	}
 	for _, c := range cases {

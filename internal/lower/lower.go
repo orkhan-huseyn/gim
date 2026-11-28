@@ -158,6 +158,10 @@ func (l *lowerer) decl(d ast.Decl) goast.Decl {
 	switch d := d.(type) {
 	case *ast.FuncDecl:
 		g := &goast.FuncDecl{Doc: l.line(d.Pos), Name: id(d.Name.Name), Type: l.funcType(d.Sig), Body: l.block(d.Body)}
+		g.Type.TypeParams = l.typeParams(d.TypeParams)
+		if d.Recv != nil && d.TypeParams != nil {
+			l.errorf(d.TypeParams[0], "a method cannot have type parameters; put them on the type")
+		}
 		if d.Recv != nil {
 			g.Recv = &goast.FieldList{List: []*goast.Field{{Names: []*goast.Ident{id(d.Recv.Name.Name)}, Type: l.typ(d.Recv.Type)}}}
 		}
@@ -174,7 +178,7 @@ func (l *lowerer) decl(d ast.Decl) goast.Decl {
 			}
 			st.Fields.List = append(st.Fields.List, fld)
 		}
-		spec := &goast.TypeSpec{Name: id(d.Name.Name), Type: st}
+		spec := &goast.TypeSpec{Name: id(d.Name.Name), TypeParams: l.typeParams(d.TypeParams), Type: st}
 		return &goast.GenDecl{Doc: l.line(d.Pos), Tok: token.TYPE, Specs: []goast.Spec{spec}}
 	case *ast.InterfaceDecl:
 		it := &goast.InterfaceType{Methods: &goast.FieldList{}}
@@ -184,7 +188,10 @@ func (l *lowerer) decl(d ast.Decl) goast.Decl {
 		for _, m := range d.Methods {
 			it.Methods.List = append(it.Methods.List, &goast.Field{Names: []*goast.Ident{id(m.Name.Name)}, Type: l.funcType(m.Sig)})
 		}
-		spec := &goast.TypeSpec{Name: id(d.Name.Name), Type: it}
+		for _, t := range d.Types {
+			it.Methods.List = append(it.Methods.List, &goast.Field{Type: l.constraint(t)})
+		}
+		spec := &goast.TypeSpec{Name: id(d.Name.Name), TypeParams: l.typeParams(d.TypeParams), Type: it}
 		return &goast.GenDecl{Doc: l.line(d.Pos), Tok: token.TYPE, Specs: []goast.Spec{spec}}
 	case *ast.TypeDecl:
 		g := l.typeDecl(d)
@@ -197,11 +204,40 @@ func (l *lowerer) decl(d ast.Decl) goast.Decl {
 }
 
 func (l *lowerer) typeDecl(d *ast.TypeDecl) *goast.GenDecl {
-	spec := &goast.TypeSpec{Name: id(d.Name.Name), Type: l.typ(d.Type)}
+	spec := &goast.TypeSpec{Name: id(d.Name.Name), TypeParams: l.typeParams(d.TypeParams), Type: l.typ(d.Type)}
 	if d.Alias {
 		spec.Assign = 1 // any valid position makes the printer write "="
 	}
 	return &goast.GenDecl{Tok: token.TYPE, Specs: []goast.Spec{spec}}
+}
+
+// typeParams lowers [T: C, U] to [T C, U any]. It returns nil for none.
+func (l *lowerer) typeParams(tps []*ast.TypeParam) *goast.FieldList {
+	if len(tps) == 0 {
+		return nil
+	}
+	fl := &goast.FieldList{}
+	for _, tp := range tps {
+		var c goast.Expr = id("any")
+		if tp.Constraint != nil {
+			c = l.constraint(tp.Constraint)
+		}
+		fl.List = append(fl.List, &goast.Field{Names: []*goast.Ident{id(tp.Name.Name)}, Type: c})
+	}
+	return fl
+}
+
+// constraint lowers a type set such as int | ~float64.
+func (l *lowerer) constraint(t ast.Expr) goast.Expr {
+	switch t := t.(type) {
+	case *ast.BinaryExpr:
+		return &goast.BinaryExpr{X: l.constraint(t.X), Op: token.OR, Y: l.constraint(t.Y)}
+	case *ast.UnaryExpr:
+		if t.Op == "~" {
+			return &goast.UnaryExpr{Op: token.TILDE, X: l.typ(t.X)}
+		}
+	}
+	return l.typ(t)
 }
 
 // valueDecl lowers a VarDecl or ConstDecl.
@@ -284,7 +320,18 @@ func (l *lowerer) typ(t ast.Expr) goast.Expr {
 			return &goast.MapType{Key: l.typ(t.Indices[0]), Value: l.typ(t.Indices[1])}
 		case base.Name == "array" && len(t.Indices) == 2:
 			return &goast.ArrayType{Len: l.expr(t.Indices[1]), Elt: l.typ(t.Indices[0])}
+		case base.Name == "list" || base.Name == "dict" || base.Name == "array":
+			l.errorf(t, "wrong number of type arguments; write %s", map[string]string{"list": "list[T]", "dict": "dict[K, V]", "array": "array[T, N]"}[base.Name])
 		}
+		// A generic type with type arguments: Stack[int], Pair[K, V].
+		args := make([]goast.Expr, len(t.Indices))
+		for i, a := range t.Indices {
+			args[i] = l.typ(a)
+		}
+		if len(args) == 1 {
+			return &goast.IndexExpr{X: l.typ(t.X), Index: args[0]}
+		}
+		return &goast.IndexListExpr{X: l.typ(t.X), Indices: args}
 	}
 	l.errorf(t, "this type is not supported yet")
 	return nil

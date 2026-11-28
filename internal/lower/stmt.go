@@ -199,6 +199,9 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		}
 		return &goast.SelectorExpr{X: paren(l.expr(x.X)), Sel: id(x.Sel.Name)}
 	case *ast.IndexExpr:
+		if t := l.compositeType(x); t != nil {
+			return t // a type used as a value: make(list[int], n)
+		}
 		if len(x.Indices) == 1 {
 			return &goast.IndexExpr{X: paren(l.expr(x.X)), Index: l.expr(x.Indices[0])}
 		}
@@ -248,7 +251,11 @@ func (l *lowerer) structLit(c *ast.CallExpr) goast.Expr {
 			keywords++
 		}
 	}
-	if fn, ok := c.Fun.(*ast.Ident); keywords == 0 && !(ok && l.structs[fn.Name]) {
+	fun := c.Fun
+	if ix, ok := fun.(*ast.IndexExpr); ok {
+		fun = ix.X // a generic struct: Stack[int]()
+	}
+	if fn, ok := fun.(*ast.Ident); keywords == 0 && !(ok && l.structs[fn.Name]) {
 		return nil
 	}
 	lit := &goast.CompositeLit{Type: l.typ(c.Fun)}

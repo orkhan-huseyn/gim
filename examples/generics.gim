@@ -1,0 +1,67 @@
+# Generics: type parameters on functions and types, and type sets.
+
+import cmp
+import fmt
+import strings
+
+# Number is a type set: int, float64, or any type based on them.
+interface Number:
+    ~int | ~float64
+
+func Sum[T: Number](xs: list[T]) -> T:
+    var total: T
+    for x in xs:
+        total += x
+    return total
+
+func Max[T: cmp.Ordered](a: T, b: T) -> T:
+    if a > b:
+        return a
+    return b
+
+# Map applies f to every element. [T, U] means T and U can be any type.
+func Map[T, U](xs: list[T], f: func(T) -> U) -> list[U]:
+    out := make(list[U], 0, len(xs))
+    for x in xs:
+        out = append(out, f(x))
+    return out
+
+struct Stack[T]:
+    items: list[T]
+
+func (s: ref Stack[T]) Push(v: T):
+    s.items = append(s.items, v)
+
+func (s: ref Stack[T]) Pop() -> (T, bool):
+    var zero: T
+    if len(s.items) == 0:
+        return zero, false
+    v := s.items[len(s.items) - 1]
+    s.items = s.items[:len(s.items) - 1]
+    return v, true
+
+struct Pair[K: comparable, V]:
+    Key: K
+    Value: V
+
+func (p: Pair[K, V]) String() -> str:
+    return fmt.Sprintf("%v=%v", p.Key, p.Value)
+
+type Celsius float64
+
+func main():
+    print(Sum([1, 2, 3]), Sum([1.5, 2.5]), Sum(list[Celsius]([20, 1.5])))
+    print(Max(3, 7), Max("go", "gim"), Max[float64](2, 2.5))
+
+    upper := func(s: str) -> str:
+        return strings.ToUpper(s)
+    print(Map(["a", "b"], upper))
+
+    s := ref Stack[str]()
+    s.Push("x")
+    s.Push("y")
+    v, ok := s.Pop()
+    print(v, ok, len(s.items))
+
+    p := Pair[str, int](Key="answer", Value=42)
+    print(p)
