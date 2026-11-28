@@ -7,11 +7,11 @@ This document defines the syntax that the Phase 1 lexer and parser accept.
 tokens from the lexer. `CamelCase` names are productions. Text in quotes is a
 literal keyword or operator.
 
-**Scope.** Phase 1: imports, functions, variables, constants, control flow,
-structs, methods, `ref`/`deref`, lists, dicts, closures, lambdas and
-comprehensions. Later phases add: interfaces, generic declarations, channels,
-`go`, `defer`, `select`, type switches, type assertions, tuple values, `mut`
-and decorators. Their keywords are reserved now (§1.5).
+**Scope.** Imports, functions, variables, constants, control flow, structs,
+methods, `ref`/`deref`, lists, dicts, closures, interfaces, generics, enums,
+type switches and assertions, channels, `go`, `defer` and `select`. Lambdas,
+comprehensions and f-strings are parsed but not lowered yet. Later phases add
+`goto`, tuple values and decorators.
 
 ---
 
@@ -85,12 +85,11 @@ letters.
 and       as        break     case      const     continue  default
 defer     deref     elif      else      enum      for       from
 func      go        goto      if        import    in        interface
-is        mut       not       or        pass      ref       return
-select    struct    switch    var       while     true      false
-nil
+is        not       or        pass      ref       return    select
+struct    switch    var       while     true      false     nil
 ```
 
-`goto` and `mut` are reserved for Phase 2.
+`goto` is reserved for Phase 2.
 `enum` declares an enum (§3). Built-in names such as `print`, `len`, `range`,
 `list`, `dict`, `str` and `cap` are identifiers, not keywords.
 
