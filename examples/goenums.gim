@@ -1,0 +1,37 @@
+# Go has no enums. It uses typed constants, usually made with iota. Gim
+# treats them as enums: time.Weekday.Monday is Go's time.Monday.
+
+import "go/token" as token
+import reflect
+import time
+
+func kindOf(v: any) -> str:
+    switch reflect.TypeOf(v).Kind():
+        case reflect.Kind.Int | reflect.Kind.Int64:
+            return "integer"
+        case reflect.Kind.String:
+            return "string"
+        case reflect.Kind.Slice | reflect.Kind.Array:
+            return "list"
+        default:
+            return "other"
+
+func isWeekend(d: time.Weekday) -> bool:
+    return d == time.Weekday.Saturday or d == time.Weekday.Sunday
+
+func main():
+    for v in list[any]([1, "gim", [1, 2], 2.5]):
+        print(v, "is", kindOf(v))
+
+    # values() lists the members, sorted by value.
+    for d in time.Weekday.values():
+        if isWeekend(d):
+            print(d, "is a weekend day")
+    print(len(time.Month.values()), "months, from", time.Month.January, "to", time.Month.December)
+
+    # The plain Go name still works, and both spellings are the same value.
+    print(time.Weekday.Friday == time.Friday)
+
+    # Another iota type: the tokens of the Go parser.
+    for t in [token.Token.ADD, token.Token.MUL, token.Token.LAND]:
+        print(t, int(t), t.IsOperator())

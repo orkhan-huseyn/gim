@@ -445,8 +445,10 @@ KeyValue = Expression ":" Expression .
   types come from the elements, as in a generic call: `[1, 2.5]` is
   `[]float64{1, 2.5}`. Lowering finds them with `go/types`.
 - `T(lit)` with `T` a `list`, `dict` or `array` type gives the literal type
-  `T`: `list[float64]([1, 2])` is `[]float64{1, 2}`. Nested literals take
-  their type from `T`, so `list[list[int]]([[1], []])` is `[][]int{{1}, {}}`.
+  `T`: `list[float64]([1, 2])` is `[]float64{1, 2}`. A nested literal takes
+  its type from `T` when `T`'s element type is a `list`, `dict` or `array`
+  type: `list[list[int]]([[1], []])` is `[][]int{{1}, {}}`. Otherwise it gets
+  its type from its elements: in `list[any]([[1]])`, `[1]` is `[]int{1}`.
 - `var x: T = lit` is the same as `var x = T(lit)`.
 - `T()` is an empty literal and `T(x)` with any other `x` is a conversion:
   `list[byte]("hi")` is `[]byte("hi")`.

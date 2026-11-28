@@ -26,6 +26,7 @@ var examples = map[string]string{
 	"shapes":      "rect 1.00\ncircle 3.14\nrect 12.00\n21.5°C\n5\n[1 2]\n",
 	"typeswitch":  "nothing\nan integer: 42\na string of length 3\na shape with area 9.0\nan error: oops\na float64\n2 true\nbad number: x\n20\n",
 	"enums":       "Red 0 warm\nGreen 1 cool\nBlue 2 cool\nColor(7) unknown\nCreated 201 404\nInfo info\nSaturday true [Monday Tuesday]\n",
+	"goenums":     "1 is integer\ngim is string\n[1 2] is list\n2.5 is other\nSunday is a weekend day\nSaturday is a weekend day\n12 months, from January to December\ntrue\n+ 12 true\n* 14 true\n&& 34 true\n",
 	"structs":     "Rect(3.0 x 4.0) 12\nRect(6.0 x 8.0) 48\nRect(1.0 x 8.0)\nRect(20.0 x 20.0) Rect(1.0 x 8.0)\n",
 }
 

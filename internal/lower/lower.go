@@ -218,7 +218,7 @@ func (l *lowerer) valueDecl(s ast.Stmt) *goast.GenDecl {
 		vs.Type = l.typ(typ)
 	}
 	if val != nil && vs.Type != nil && isLit(val) {
-		vs.Values = []goast.Expr{l.lit(val, vs.Type)}
+		vs.Values = []goast.Expr{l.lit(val, vs.Type, false)}
 	} else if val != nil {
 		vs.Values = []goast.Expr{l.expr(val)}
 	}

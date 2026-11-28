@@ -90,6 +90,8 @@ func TestExprs(t *testing.T) {
 		{`{"a": [1]}`, `map[string][]int{"a": []int{1}}`},
 		{"list[float64]([1, 2])", "[]float64{1, 2}"},
 		{"list[list[int]]([[1], []])", "[][]int{{1}, {}}"},
+		{`list[any]([1, [2], {"a": 3}])`, `[]any{1, []int{2}, map[string]int{"a": 3}}`},
+		{"dict[str, array[int, 2]]({\"a\": [1, 2]})", `map[string][2]int{"a": {1, 2}}`},
 		{"dict[str, int]()", "map[string]int{}"},
 		{`list[byte]("hi")`, `[]byte("hi")`},
 		{"array[int, 2]([1, 2])", "[2]int{1, 2}"},

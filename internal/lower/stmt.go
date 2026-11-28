@@ -280,7 +280,7 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 		case len(c.Args) == 0:
 			return &goast.CompositeLit{Type: t}
 		case len(c.Args) == 1 && isLit(c.Args[0]):
-			return l.lit(c.Args[0], t)
+			return l.lit(c.Args[0], t, false)
 		case len(c.Args) == 1:
 			return &goast.CallExpr{Fun: t, Args: []goast.Expr{l.expr(c.Args[0])}} // a conversion
 		}
@@ -328,24 +328,39 @@ func isLit(x ast.Expr) bool {
 }
 
 // lit lowers a list or dict literal to a Go composite literal of type t.
-// Nested literals leave out their type, as Go allows: list[list[int]]([[1]])
-// is [][]int{{1}}.
-func (l *lowerer) lit(x ast.Expr, t goast.Expr) goast.Expr {
-	elt := func(e ast.Expr) goast.Expr {
-		if isLit(e) {
-			return l.lit(e, nil)
+// A nested literal whose element type is a list, dict or array type leaves
+// out its type, as Go allows: list[list[int]]([[1]]) is [][]int{{1}}. Other
+// nested literals get their type from their elements: in list[any]([[1]]),
+// the [1] is []int{1}. elide leaves out the type of the literal itself.
+func (l *lowerer) lit(x ast.Expr, t goast.Expr, elide bool) goast.Expr {
+	var keyType, eltType goast.Expr
+	switch t := t.(type) {
+	case *goast.ArrayType:
+		eltType = t.Elt
+	case *goast.MapType:
+		keyType, eltType = t.Key, t.Value
+	}
+	elt := func(e ast.Expr, et goast.Expr) goast.Expr {
+		switch et.(type) {
+		case *goast.ArrayType, *goast.MapType:
+			if isLit(e) {
+				return l.lit(e, et, true)
+			}
 		}
 		return l.expr(e)
 	}
 	cl := &goast.CompositeLit{Type: t}
+	if elide {
+		cl.Type = nil
+	}
 	switch x := x.(type) {
 	case *ast.ListLit:
 		for _, e := range x.Elts {
-			cl.Elts = append(cl.Elts, elt(e))
+			cl.Elts = append(cl.Elts, elt(e, eltType))
 		}
 	case *ast.DictLit:
 		for i := range x.Keys {
-			cl.Elts = append(cl.Elts, &goast.KeyValueExpr{Key: elt(x.Keys[i]), Value: elt(x.Values[i])})
+			cl.Elts = append(cl.Elts, &goast.KeyValueExpr{Key: elt(x.Keys[i], keyType), Value: elt(x.Values[i], eltType)})
 		}
 	}
 	return cl
