@@ -162,6 +162,11 @@ TopLevelDecl = FuncDecl | StructDecl | InterfaceDecl | EnumDecl | TypeDecl newli
   requirements to `gim.sum` and `gim.mod`, as `go build -mod=mod` does.
 - Directories whose names start with `.` or `_`, and `testdata` directories,
   are not packages, as in Go.
+- Tests are `_test.gim` and `_test.go` files. A `_test.gim` file is in the
+  package that it tests, and declares `func TestX(t: ref testing.T):`.
+  `gim test dir` runs the tests of a package and `gim test ./...` the tests
+  of every package of the module; flags after the package go to `go test`.
+  A failing test shows its `.gim` line.
 - A `.gim` file outside a module is built alone and can import only the
   standard library.
 

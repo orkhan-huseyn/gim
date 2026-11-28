@@ -134,3 +134,39 @@ func TestModuleImportCycle(t *testing.T) {
 		t.Errorf("error = %v, want an import cycle", err)
 	}
 }
+
+// TestTestModule runs gim test on every package of the test module: a
+// _test.gim file in a Gim package and a _test.go file in a Go package.
+func TestTestModule(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs the Go toolchain")
+	}
+	var out bytes.Buffer
+	code, err := Test("testdata/app/...", nil, &out)
+	if err != nil || code != 0 {
+		t.Fatalf("code %d, err %v, output:\n%s", code, err, out.String())
+	}
+	for _, want := range []string{"ok  \texample.com/app/store", "ok  \texample.com/app/util"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output does not contain %q:\n%s", want, out.String())
+		}
+	}
+}
+
+// TestTestFailure checks that a failing test reports its .gim line.
+func TestTestFailure(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs the Go toolchain")
+	}
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "calc.gim"), []byte("func Add(a: int, b: int) -> int:\n    return a - b\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "calc_test.gim"), []byte("import testing\n\nfunc TestAdd(t: ref testing.T):\n    if Add(2, 2) != 4:\n        t.Errorf(\"Add(2, 2) = %d\", Add(2, 2))\n"), 0o644)
+	var out bytes.Buffer
+	code, err := Test(dir, nil, &out)
+	if err != nil || code != 1 {
+		t.Fatalf("code %d, err %v, want code 1", code, err)
+	}
+	if !strings.Contains(out.String(), "calc_test.gim:5: Add(2, 2) = 0") {
+		t.Errorf("output does not show the .gim line:\n%s", out.String())
+	}
+}

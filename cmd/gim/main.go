@@ -20,7 +20,7 @@ Commands:
 
 In a directory tree with a gim.mod, gim builds the package of the directory
 as part of the module, and Gim packages can import each other.
-  test    run Gim package tests
+  test    run the tests of a package:   gim test [dir | dir/...] [go test flags]
   fmt     format Gim source files
 `
 
@@ -62,7 +62,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, err)
 		}
 		return code
-	case "test", "fmt":
+	case "test":
+		dir, flags := ".", args[1:]
+		if len(flags) > 0 && (isDir(flags[0]) || strings.HasSuffix(flags[0], "...")) {
+			dir, flags = flags[0], flags[1:]
+		}
+		code, err := build.Test(dir, flags, stdout)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+		}
+		return code
+	case "fmt":
 		fmt.Fprintf(stderr, "gim %s: not implemented yet\n", args[0])
 		return 1
 	default:
@@ -82,11 +92,16 @@ func splitFiles(args []string) (files, rest []string) {
 	if n > 0 {
 		return args[:n], args[n:]
 	}
+	dir := "."
 	if len(args) > 0 && isDir(args[0]) {
-		files, _ = filepath.Glob(filepath.Join(args[0], "*.gim"))
-		return files, args[1:]
+		dir, args = args[0], args[1:]
 	}
-	files, _ = filepath.Glob("*.gim")
+	all, _ := filepath.Glob(filepath.Join(dir, "*.gim"))
+	for _, f := range all {
+		if !strings.HasSuffix(f, "_test.gim") {
+			files = append(files, f)
+		}
+	}
 	return files, args
 }
 

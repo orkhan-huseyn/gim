@@ -9,7 +9,6 @@ import (
 	"go/importer"
 	"go/token"
 	"go/types"
-	"io"
 	"os"
 	"os/exec"
 	"path"
@@ -248,27 +247,39 @@ func (m *module) prepare() error {
 	return nil
 }
 
-// goCmd runs the go command in the cache directory on the package in dir.
-// Afterwards gim.mod and gim.sum get the changes that go made to go.mod and
-// go.sum, such as new requirements and checksums.
-func (m *module) goCmd(stderr io.Writer, dir string, args ...string) error {
-	rel, err := filepath.Rel(m.root, dir)
-	if err != nil || strings.HasPrefix(rel, "..") {
-		return fmt.Errorf("%s is not in the module at %s", dir, m.root)
+// pattern returns the package pattern of dir for the go command: ./store,
+// or ./store/... with all packages below it if recursive.
+func (m *module) pattern(dir string, recursive bool) (string, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return "", err
 	}
-	cmd := exec.Command("go", append(append([]string{}, args...), "-mod=mod", "./"+filepath.ToSlash(rel))...)
+	rel, err := filepath.Rel(m.root, abs)
+	if err != nil || strings.HasPrefix(rel, "..") {
+		return "", fmt.Errorf("%s is not in the module at %s", dir, m.root)
+	}
+	p := "./" + filepath.ToSlash(rel)
+	if recursive {
+		p = strings.TrimSuffix(p, "/.") + "/..."
+	}
+	return p, nil
+}
+
+// goCmd runs go with args, then the package pattern and then more, in the
+// cache directory, and returns its output. Afterwards gim.mod and gim.sum
+// get the changes that go made to go.mod and go.sum, such as new
+// requirements and checksums.
+func (m *module) goCmd(args []string, pattern string, more ...string) ([]byte, error) {
+	args = append(append(append([]string{}, args...), "-mod=mod", pattern), more...)
+	cmd := exec.Command("go", args...)
 	cmd.Dir = m.cache
 	msgs, runErr := cmd.CombinedOutput()
 	for _, f := range [][2]string{{"go.mod", "gim.mod"}, {"go.sum", "gim.sum"}} {
 		if err := syncBack(filepath.Join(m.cache, f[0]), filepath.Join(m.root, f[1])); err != nil {
-			return err
+			return msgs, err
 		}
 	}
-	if runErr != nil {
-		stderr.Write(cleanErrors(msgs, m.cache, m.root))
-		return errors.New("build failed")
-	}
-	return nil
+	return cleanErrors(msgs, m.cache, m.root), runErr
 }
 
 // syncBack copies the generated file to the source file if they differ.

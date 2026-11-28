@@ -1,0 +1,9 @@
+import testing
+
+func TestAdd(t: ref testing.T):
+    s := New()
+    s.Add(Item(Name="a", Kind=Kind.Tool))
+    if len(s.Items()) != 1:
+        t.Fatalf("got %d items, want 1", len(s.Items()))
+    if s.Items()[0].Kind.String() != "Tool":
+        t.Errorf("kind = %v, want Tool", s.Items()[0].Kind)

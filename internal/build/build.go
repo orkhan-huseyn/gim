@@ -115,8 +115,15 @@ func Build(files []string, out string, stderr io.Writer) error {
 		if err := m.prepare(); err != nil {
 			return err
 		}
-		dir, _ := filepath.Abs(filepath.Dir(files[0]))
-		return m.goCmd(stderr, dir, "build", "-o", abs)
+		pattern, err := m.pattern(filepath.Dir(files[0]), false)
+		if err != nil {
+			return err
+		}
+		if msgs, err := m.goCmd([]string{"build", "-o", abs}, pattern); err != nil {
+			stderr.Write(msgs)
+			return errors.New("build failed")
+		}
+		return nil
 	}
 	cache, goFiles, err := Prepare(files)
 	if err != nil {
@@ -157,6 +164,63 @@ func Run(files, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, 
 	cmd := exec.Command(bin, args...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
 	err = cmd.Run()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		return exit.ExitCode(), nil
+	}
+	if err != nil {
+		return 1, err
+	}
+	return 0, nil
+}
+
+// Test runs go test on the package in dir, with flags after the package.
+// In a module, "dir/..." tests every package below dir. Test files are
+// _test.gim and _test.go files; a _test.gim file is in the package it tests.
+// The output of go test goes to stdout. Test returns its exit code.
+func Test(dir string, flags []string, stdout io.Writer) (int, error) {
+	recursive := strings.HasSuffix(filepath.ToSlash(dir), "/...") || dir == "..."
+	if recursive {
+		dir = strings.TrimSuffix(strings.TrimSuffix(filepath.ToSlash(dir), "..."), "/")
+		if dir == "" {
+			dir = "."
+		}
+	}
+	m, err := findModule(dir)
+	if err != nil {
+		return 1, err
+	}
+	var msgs []byte
+	if m != nil {
+		if err := m.prepare(); err != nil {
+			return 1, err
+		}
+		pattern, err := m.pattern(dir, recursive)
+		if err != nil {
+			return 1, err
+		}
+		msgs, err = m.goCmd([]string{"test"}, pattern, flags...)
+		stdout.Write(msgs)
+		return exitCode(err)
+	}
+	if recursive {
+		return 1, errors.New("dir/... needs a module: add a gim.mod")
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "*.gim"))
+	cache, goFiles, err := Prepare(files)
+	if err != nil {
+		return 1, err
+	}
+	cmd := exec.Command("go", append(append([]string{"test"}, goFiles...), flags...)...)
+	cmd.Dir = cache
+	msgs, err = cmd.CombinedOutput()
+	stdout.Write(cleanErrors(msgs, cache, dir))
+	return exitCode(err)
+}
+
+// exitCode returns the exit code of a finished command and err if it did
+// not run.
+func exitCode(err error) (int, error) {
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
 		return exit.ExitCode(), nil
