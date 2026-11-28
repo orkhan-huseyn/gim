@@ -10,8 +10,8 @@ literal keyword or operator.
 **Scope.** Imports, functions, variables, constants, control flow, structs,
 methods, `ref`/`deref`, lists, dicts, closures, interfaces, generics, enums,
 type switches and assertions, channels, `go`, `defer`, `select`, `goto`,
-`fallthrough`, f-strings and e-strings. Lambdas and comprehensions are parsed
-but not lowered yet. Later phases add tuple values and decorators.
+`fallthrough`, f-strings, e-strings and lambdas. Comprehensions are parsed but
+not lowered yet. Later phases add tuple values and decorators.
 
 ---
 
@@ -585,6 +585,11 @@ LambdaParam  = identifier [ ":" Type ] .
   )
   ```
 
+- The parameter and result types come from the target: the parameter of
+  the called function, or the type of the variable in `var f: T = ...` and
+  `f = ...`. Without a target, write the parameter types: `(x: int) -> x * 2`.
+  The result type then comes from the expression. A block lambda without a
+  target has no result.
 - `->` is right-associative, so `x -> y -> x + y` is a lambda that returns a
   lambda.
 - **Disambiguation.** An identifier followed by `->` starts a lambda. For `(`,

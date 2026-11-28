@@ -82,11 +82,37 @@ func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 	if err != nil {
 		panic(err)
 	}
-	info := &types.Info{Types: map[goast.Expr]types.TypeAndValue{}}
 	// Errors are ignored here: pass 1 output can be wrong where pass 2 has not
 	// filled in the types yet, and go build reports the real errors later.
 	conf := types.Config{Importer: cfg.Importer, Error: func(error) {}}
-	pkg, _ := conf.Check(cfg.Path, fset, append(gofiles, ph), info)
+	var info *types.Info
+	var pkg *types.Package
+	var hidden map[*goast.Ident]goast.Expr
+	check := func() {
+		hidden = hideLambdas(gofiles)
+		info = &types.Info{Types: map[goast.Expr]types.TypeAndValue{}, Instances: map[*goast.Ident]types.Instance{}}
+		pkg, _ = conf.Check(cfg.Path, fset, append(gofiles, ph), info)
+	}
+	check()
+	// Lambdas get their types from their targets. A lambda inside another
+	// lambda can need a second round, after the outer one has types.
+	for lambdas(gofiles, info, pkg, hidden) {
+		for i, gf := range gofiles {
+			var buf bytes.Buffer
+			if err := format.Node(&buf, fset, gf); err != nil {
+				return nil, err
+			}
+			if gofiles[i], err = parser.ParseFile(fset, names[i]+".go", buf.Bytes(), parser.ParseComments); err != nil {
+				return nil, fmt.Errorf("internal error: generated Go does not parse: %v", err)
+			}
+		}
+		check()
+	}
+	for _, gf := range gofiles {
+		if err := untypedLambda(gf, fset); err != nil {
+			return nil, err
+		}
+	}
 
 	out := make([][]byte, len(gofiles))
 	for i, gf := range gofiles {
@@ -104,23 +130,7 @@ func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 
 // pass2 replaces the placeholder calls of pass 1 using type information.
 func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Package) (err error) {
-	// Types are written with the names the file imports packages under.
-	names := map[string]string{}
-	for _, im := range f.Imports {
-		if im.Name != nil {
-			path, _ := strconv.Unquote(im.Path.Value)
-			names[path] = im.Name.Name
-		}
-	}
-	qualifier := func(p *types.Package) string {
-		if p == pkg {
-			return ""
-		}
-		if n, ok := names[p.Path()]; ok {
-			return n
-		}
-		return p.Name()
-	}
+	qualifier := fileQualifier(f, pkg)
 	lit := func(x goast.Expr) goast.Expr {
 		c, ok := x.(*goast.CallExpr)
 		if !ok || err != nil {
@@ -162,6 +172,26 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 		return true
 	})
 	return err
+}
+
+// fileQualifier writes types with the names f imports packages under.
+func fileQualifier(f *goast.File, pkg *types.Package) types.Qualifier {
+	names := map[string]string{}
+	for _, im := range f.Imports {
+		if im.Name != nil {
+			path, _ := strconv.Unquote(im.Path.Value)
+			names[path] = im.Name.Name
+		}
+	}
+	return func(p *types.Package) string {
+		if p == pkg {
+			return ""
+		}
+		if n, ok := names[p.Path()]; ok {
+			return n
+		}
+		return p.Name()
+	}
 }
 
 // rangeStmt removes the __gim_iter placeholder of a for loop.

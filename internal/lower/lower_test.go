@@ -149,6 +149,8 @@ func TestErrors(t *testing.T) {
 		{"func f():\n    p := P(1, X=1)\n", "t.gim:2:12: a struct literal cannot mix keyword and positional arguments"},
 		{"struct P:\n    X: int\nfunc f():\n    p := P(*a)\n", "t.gim:4:12: a struct literal cannot have a *spread argument"},
 		{"func f():\n    f(*a, b)\n", "t.gim:2:7: a *spread argument must be the last argument"},
+		{"func f():\n    g := x -> x * 2\n", "t.gim:2: cannot find the types of this lambda; write them"},
+		{"import strings\nfunc f():\n    strings.Map((a, b) -> a, \"x\")\n", "t.gim:3: cannot find the types of this lambda"},
 		{"func f():\n    sleep()\n", "t.gim:2:10: sleep takes one argument: the number of seconds"},
 		{"from a import B\n", "t.gim:1:1: from-imports are not supported yet"},
 		{"func f(x: list[int, int]):\n    pass\n", "t.gim:1:15: wrong number of type arguments; write list[T]"},
