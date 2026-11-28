@@ -1,0 +1,33 @@
+# Lambdas get their types from their target: x -> expr, or -> and a block.
+import cmp, fmt, slices, strings, net.http, net.http.httptest
+
+struct User:
+    Name: str
+    Age: int
+
+func main():
+    users := [User("Ada", 36), User("Bob", 25), User("Cy", 41)]
+    slices.SortFunc(users, (a, b) -> cmp.Compare(a.Age, b.Age))
+    print(users)
+    print(slices.IndexFunc(users, u -> u.Name == "Cy"))
+
+    mux := http.NewServeMux()
+    mux.HandleFunc("/users", (w, r) ->
+        var names: list[str]
+        for u in users:
+            names = append(names, u.Name)
+        fmt.Fprintf(w, "%s %s", r.Method, strings.Join(names, ","))
+    )
+    rec := httptest.NewRecorder()
+    mux.ServeHTTP(rec, httptest.NewRequest("GET", "/users", nil))
+    print(rec.Body.String())
+
+    double := (x: int) -> x * 2
+    print(double(21))
+    var greet: func(str) = name -> print(f"hi {name}")
+    greet("Ada")
+    strings.Map(r -> r + 1, "HAL")
+    # A lambda inside a lambda gets its types in a second round.
+    groups := [[3, 1], [2]]
+    slices.SortFunc(groups, (a, b) -> cmp.Compare(slices.IndexFunc(a, x -> x > 1), len(b)))
+    print(groups)
