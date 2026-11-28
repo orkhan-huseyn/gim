@@ -1,6 +1,8 @@
 // Package build compiles Gim files to Go and runs the Go toolchain on them.
-// Generated files live in the user cache directory, so
-// the source directory stays clean and needs no go.mod or gim.mod.
+// Generated files live in the user cache directory, so the source directory
+// stays clean. Files in a directory tree with a gim.mod are built as a module
+// (module.go); other files are built alone and can import only the standard
+// library.
 package build
 
 import (
@@ -95,19 +97,33 @@ func Prepare(files []string) (cache string, goFiles []string, err error) {
 	return cache, goFiles, nil
 }
 
-// Build compiles files to the executable out.
+// Build compiles files to the executable out. In a module, it builds the
+// package of the directory of files.
 func Build(files []string, out string, stderr io.Writer) error {
-	cache, goFiles, err := Prepare(files)
-	if err != nil {
-		return err
+	if len(files) == 0 {
+		return errors.New("no .gim files")
 	}
 	abs, err := filepath.Abs(out)
 	if err != nil {
 		return err
 	}
+	m, err := findModule(filepath.Dir(files[0]))
+	if err != nil {
+		return err
+	}
+	if m != nil {
+		if err := m.prepare(); err != nil {
+			return err
+		}
+		dir, _ := filepath.Abs(filepath.Dir(files[0]))
+		return m.goCmd(stderr, dir, "build", "-o", abs)
+	}
+	cache, goFiles, err := Prepare(files)
+	if err != nil {
+		return err
+	}
 	// The files are named on the command line, so Go builds them as one
 	// package without a go.mod.
-	// shortcut: only standard library imports work until gim.mod exists.
 	cmd := exec.Command("go", append([]string{"build", "-o", abs}, goFiles...)...)
 	cmd.Dir = cache
 	msgs, err := cmd.CombinedOutput()
@@ -128,9 +144,12 @@ func Run(files, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, 
 	if err != nil {
 		return 1, err
 	}
-	bin := filepath.Join(cache, "gim-run")
+	bin := filepath.Join(cache+"-bin", "gim-run")
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
+	}
+	if err := os.MkdirAll(filepath.Dir(bin), 0o755); err != nil {
+		return 1, err
 	}
 	if err := Build(files, bin, stderr); err != nil {
 		return 1, err

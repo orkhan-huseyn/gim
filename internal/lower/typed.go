@@ -11,6 +11,7 @@ import (
 	"go/types"
 	"reflect"
 	"strconv"
+	"strings"
 
 	"github.com/orkhan-huseyn/gim/internal/ast"
 	"github.com/orkhan-huseyn/gim/internal/lexer"
@@ -129,7 +130,7 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 			return x
 		}
 		t := info.TypeOf(c)
-		if t == nil {
+		if t == nil || strings.Contains(types.TypeString(t, nil), "invalid type") {
 			err = errorAt(fset, c, "cannot find the element type of this literal; write its type, for example list[any]([...])")
 			return x
 		}
