@@ -59,7 +59,7 @@ func (e *Error) Error() string {
 var keywords = func() map[string]bool {
 	m := map[string]bool{}
 	for _, w := range strings.Fields(`and as break case const continue default defer deref elif
-		else enum for from func go goto if import in interface is not or pass ref return
+		else enum fallthrough for from func go goto if import in interface is not or pass ref return
 		select struct switch var while true false nil`) {
 		m[w] = true
 	}

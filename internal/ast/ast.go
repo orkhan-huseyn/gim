@@ -212,7 +212,8 @@ type (
 		Results []Expr
 	}
 
-	// BranchStmt is break or continue, with an optional label.
+	// BranchStmt is break, continue, fallthrough or goto. Label is nil for
+	// fallthrough and can be nil for break and continue.
 	BranchStmt struct {
 		Pos
 		Tok   string

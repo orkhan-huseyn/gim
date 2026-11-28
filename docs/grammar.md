@@ -9,9 +9,9 @@ literal keyword or operator.
 
 **Scope.** Imports, functions, variables, constants, control flow, structs,
 methods, `ref`/`deref`, lists, dicts, closures, interfaces, generics, enums,
-type switches and assertions, channels, `go`, `defer` and `select`. Lambdas,
-comprehensions and f-strings are parsed but not lowered yet. Later phases add
-`goto`, tuple values and decorators.
+type switches and assertions, channels, `go`, `defer`, `select`, `goto` and
+`fallthrough`. Lambdas, comprehensions and f-strings are parsed but not
+lowered yet. Later phases add tuple values and decorators.
 
 ---
 
@@ -83,13 +83,13 @@ letters.
 
 ```
 and       as        break     case      const     continue  default
-defer     deref     elif      else      enum      for       from
-func      go        goto      if        import    in        interface
-is        not       or        pass      ref       return    select
-struct    switch    var       while     true      false     nil
+defer     deref     elif      else      enum      fallthrough for
+from      func      go        goto      if        import    in
+interface is        not       or        pass      ref       return
+select    struct    switch    var       while     true      false
+nil
 ```
 
-`goto` is reserved for Phase 2.
 `enum` declares an enum (§3). Built-in names such as `print`, `len`, `range`,
 `list`, `dict`, `str` and `cap` are identifiers, not keywords.
 
@@ -367,7 +367,7 @@ EOS          = newline | (* nothing, when the previous token is dedent *) .
 
 SimpleStmt   = ExprStmt | ShortVarDecl | Assignment | AugAssignment
              | VarDecl | ConstDecl | TypeDecl | ReturnStmt | BreakStmt | ContinueStmt
-             | SendStmt | GoStmt | DeferStmt | "pass" .
+             | FallthroughStmt | GotoStmt | SendStmt | GoStmt | DeferStmt | "pass" .
 SendStmt     = Expression "<-" Expression .
 GoStmt       = "go" ( Expression | FuncLit ) .
 DeferStmt    = "defer" ( Expression | FuncLit ) .
@@ -380,6 +380,8 @@ AugOp        = "+=" | "-=" | "*=" | "/=" | "//=" | "%=" | "&=" | "|="
 ReturnStmt   = "return" [ ExpressionList ] .
 BreakStmt    = "break" [ identifier ] .
 ContinueStmt = "continue" [ identifier ] .
+FallthroughStmt = "fallthrough" .
+GotoStmt     = "goto" identifier .
 
 CompoundStmt = IfStmt | WhileStmt | ForStmt | SwitchStmt | SelectStmt | LabeledStmt .
 IfStmt       = "if" Expression Block { "elif" Expression Block } [ "else" Block ] .
@@ -392,7 +394,7 @@ CaseValue    = BitXor .
 SelectStmt   = "select" ":" newline indent CommClause { CommClause } dedent .
 CommClause   = "case" ( SendStmt | Expression | ShortVarDecl | Assignment ) Block
              | "default" Block .
-LabeledStmt  = identifier ":" ( ForStmt | WhileStmt | SwitchStmt ) .
+LabeledStmt  = identifier ":" [ newline ] Statement .
 
 ExpressionList = Expression { "," Expression } .
 ```
@@ -426,7 +428,11 @@ ExpressionList = Expression { "," Expression } .
   same holds for `defer func():`.
 - `ch <- v` sends. A `select` case is a send, a receive `<-ch`, or an
   assignment from a receive: `case v := <-ch:` or `case v, ok := <-ch:`.
-- A label can only be on a loop or a `switch`. `goto` comes in Phase 2.
+- A label is on the line of its statement (`outer: for x in xs:`) or on its
+  own line before it (`done:`, then the statement on the next line, at the
+  same indentation). A label at the end of a block needs `pass` after it.
+- `goto Label` and `fallthrough` work as in Go. The Go compiler checks where
+  they are allowed.
 - There are no one-line blocks. `if x: return` is an error. The block always
   starts on a new line.
 
@@ -592,7 +598,7 @@ FuncLit = "func" Signature Block .
 | 7 | Bitwise not | `^x`, as in Go. There is no `~`. |
 | 8 | `if` with init | Only with a parenthesized `NamedExpr`. |
 | 9 | Dotted imports | `import net.http` means the Go path `net/http`. |
-| 10 | Labels | Only on loops and `switch`. |
+| 10 | Labels | On any statement, as in Go. |
 
 ## 8. Open questions
 

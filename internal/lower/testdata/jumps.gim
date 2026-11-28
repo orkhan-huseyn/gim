@@ -1,0 +1,23 @@
+# fallthrough, goto and a label on any statement, as in Go.
+func describe(n: int) -> str:
+    s := ""
+    switch n:
+        case 0:
+            s += "zero "
+            fallthrough
+        case 1:
+            s += "small"
+        default:
+            s = "big"
+    return s
+
+func main():
+    i := 0
+    loop:
+    if i == 3:
+        goto done
+    print(describe(i))
+    i += 1
+    goto loop
+    done:
+    pass

@@ -34,10 +34,8 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 	case *ast.ReturnStmt:
 		return []goast.Stmt{&goast.ReturnStmt{Results: l.exprs(s.Results)}}
 	case *ast.BranchStmt:
-		b := &goast.BranchStmt{Tok: token.BREAK}
-		if s.Tok == "continue" {
-			b.Tok = token.CONTINUE
-		}
+		toks := map[string]token.Token{"break": token.BREAK, "continue": token.CONTINUE, "fallthrough": token.FALLTHROUGH, "goto": token.GOTO}
+		b := &goast.BranchStmt{Tok: toks[s.Tok]}
 		if s.Label != nil {
 			b.Label = id(s.Label.Name)
 		}
@@ -95,7 +93,13 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 		}
 		return []goast.Stmt{sel}
 	case *ast.LabeledStmt:
-		return []goast.Stmt{&goast.LabeledStmt{Label: id(s.Label.Name), Stmt: l.stmt(s.Stmt)[0]}}
+		// The label goes on the first Go statement; pass gives none.
+		stmts := l.stmt(s.Stmt)
+		if len(stmts) == 0 {
+			stmts = []goast.Stmt{&goast.EmptyStmt{Implicit: true}}
+		}
+		stmts[0] = &goast.LabeledStmt{Label: id(s.Label.Name), Stmt: stmts[0]}
+		return stmts
 	case *ast.VarDecl, *ast.ConstDecl:
 		return []goast.Stmt{&goast.DeclStmt{Decl: l.valueDecl(s)}}
 	case *ast.TypeDecl:

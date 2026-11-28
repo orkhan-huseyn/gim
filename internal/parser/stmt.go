@@ -72,10 +72,14 @@ func (p *parser) stmt() ast.Stmt {
 		return p.selectStmt()
 	case isOp(t, "switch"):
 		return p.switchStmt()
-	case t.Kind == lexer.Ident && isOp(p.peek(1), ":") &&
-		(isOp(p.peek(2), "for") || isOp(p.peek(2), "while") || isOp(p.peek(2), "switch")):
+	case t.Kind == lexer.Ident && isOp(p.peek(1), ":"):
+		// A label is on the line of its statement (outer: for ...) or on
+		// its own line before it (done: then a newline).
 		label := p.ident()
 		p.next()
+		if p.got(lexer.Newline) && p.tok().Kind == lexer.Dedent {
+			p.errorf(p.tok(), "label %s needs a statement after it; use pass", label.Name)
+		}
 		return &ast.LabeledStmt{Pos: label.Pos, Label: label, Stmt: p.stmt()}
 	case p.atTypeDecl():
 		s := p.typeDecl()
@@ -102,13 +106,16 @@ func (p *parser) simpleStmt() ast.Stmt {
 			s.Results = p.exprList()
 		}
 		return s
-	case isOp(t, "break") || isOp(t, "continue"):
+	case isOp(t, "break") || isOp(t, "continue") || isOp(t, "fallthrough"):
 		p.next()
 		s := &ast.BranchStmt{Pos: pos(t), Tok: t.Text}
-		if p.tok().Kind == lexer.Ident {
+		if t.Text != "fallthrough" && p.tok().Kind == lexer.Ident {
 			s.Label = p.ident()
 		}
 		return s
+	case isOp(t, "goto"):
+		p.next()
+		return &ast.BranchStmt{Pos: pos(t), Tok: t.Text, Label: p.ident()}
 	case isOp(t, "var"):
 		return p.varDecl()
 	case isOp(t, "const"):
