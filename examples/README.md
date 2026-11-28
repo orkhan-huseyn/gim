@@ -23,7 +23,7 @@ with `PORT=8080 gim run examples/server.gim`.
 | `server.gim` | an HTTP server: routes, JSON with struct tags, a mutex |
 | `shapes.gim` | interfaces, embedding, `type` declarations, `sort.Interface` |
 | `typeswitch.gim` | type switches, `as` and `as?` |
-| `enums.gim` | enums, `switch` on enum members |
+| `enums.gim` | enums, `switch` on members, Go typed constants as enums |
 | `structs.gim` | structs, methods, `ref` and `deref`, `String()` |
 | `collections.gim` | lists, dicts and arrays, typed literals |
 | `linkedlist.gim` | `ref` pointers, `nil`, pointer receivers |

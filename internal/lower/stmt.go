@@ -269,6 +269,12 @@ func (l *lowerer) structLit(c *ast.CallExpr) goast.Expr {
 }
 
 func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
+	// pkg.T.values() of a Go type is a list literal, not a call.
+	if sel, ok := c.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "values" && len(c.Args) == 0 {
+		if lit, ok := l.enumMember(sel).(*goast.CompositeLit); ok {
+			return lit
+		}
+	}
 	if t := l.compositeType(c.Fun); t != nil {
 		switch {
 		case len(c.Args) == 0:

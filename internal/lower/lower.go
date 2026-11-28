@@ -8,7 +8,9 @@ import (
 	"fmt"
 	goast "go/ast"
 	"go/format"
+	"go/importer"
 	"go/token"
+	"go/types"
 	"path"
 	"regexp"
 	"strconv"
@@ -39,7 +41,8 @@ var markerRE = regexp.MustCompile(`(?m)^[ \t]*` + marker + `(\d+)$`)
 type lowerer struct {
 	file    string // .gim path for errors and //line comments
 	imports []goast.Spec
-	fmtName string // local name of package fmt; "" until imported or needed
+	fmtName string            // local name of package fmt; "" until imported or needed
+	pkgs    map[string]string // import path of each imported package name
 	*pkgDecls
 }
 
@@ -47,12 +50,13 @@ type lowerer struct {
 // needs: struct names tell struct literals from calls, and enums resolve
 // Color.Red.
 type pkgDecls struct {
-	structs map[string]bool
-	enums   map[string]*ast.EnumDecl
+	structs  map[string]bool
+	enums    map[string]*ast.EnumDecl
+	importer types.Importer // finds enum members of Go packages
 }
 
 func packageDecls(files ...*ast.File) *pkgDecls {
-	p := &pkgDecls{structs: map[string]bool{}, enums: map[string]*ast.EnumDecl{}}
+	p := &pkgDecls{structs: map[string]bool{}, enums: map[string]*ast.EnumDecl{}, importer: importer.Default()}
 	for _, f := range files {
 		for _, d := range f.Decls {
 			switch d := d.(type) {
@@ -79,7 +83,7 @@ func file(f *ast.File, name string, pkg *pkgDecls) (src []byte, err error) {
 			src, err = nil, e
 		}
 	}()
-	l := &lowerer{file: name, pkgDecls: pkg}
+	l := &lowerer{file: name, pkgs: map[string]string{}, pkgDecls: pkg}
 	for _, im := range f.Imports {
 		l.importDecl(im)
 	}
@@ -137,6 +141,7 @@ func (l *lowerer) importDecl(im *ast.Import) {
 	if im.Path == "fmt" {
 		l.fmtName = name
 	}
+	l.pkgs[name] = im.Path
 	l.imports = append(l.imports, spec)
 }
 

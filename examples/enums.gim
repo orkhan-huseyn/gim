@@ -1,5 +1,7 @@
 # Enums. Gim has no iota: an enum lists its members.
 
+import time
+
 enum Color:
     Red
     Green
@@ -30,3 +32,7 @@ func main():
 
     print(HTTPStatus.Created, int(HTTPStatus.Created), int(HTTPStatus.NotFound))
     print(Level.Info, str(Level.Info))
+
+    # Typed constants of Go packages are enums too.
+    day := time.Weekday.Saturday
+    print(day, day == time.Saturday, time.Weekday.values()[1:3])

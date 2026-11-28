@@ -25,7 +25,7 @@ var examples = map[string]string{
 	"collections": "[2 3 5 7 11] 5\n[1 2.5]\nann 31\nbob 27\ncy 40\n[9 7] 0\n[1 2] [1 2 3]\n[104 105]\n{1 2} true\n[1s 2m0s]\n",
 	"shapes":      "rect 1.00\ncircle 3.14\nrect 12.00\n21.5°C\n5\n[1 2]\n",
 	"typeswitch":  "nothing\nan integer: 42\na string of length 3\na shape with area 9.0\nan error: oops\na float64\n2 true\nbad number: x\n20\n",
-	"enums":       "Red 0 warm\nGreen 1 cool\nBlue 2 cool\nColor(7) unknown\nCreated 201 404\nInfo info\n",
+	"enums":       "Red 0 warm\nGreen 1 cool\nBlue 2 cool\nColor(7) unknown\nCreated 201 404\nInfo info\nSaturday true [Monday Tuesday]\n",
 	"structs":     "Rect(3.0 x 4.0) 12\nRect(6.0 x 8.0) 48\nRect(1.0 x 8.0)\nRect(20.0 x 20.0) Rect(1.0 x 8.0)\n",
 }
 

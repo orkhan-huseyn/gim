@@ -2,7 +2,10 @@ package lower
 
 import (
 	goast "go/ast"
+	"go/constant"
 	"go/token"
+	"go/types"
+	"sort"
 	"strconv"
 
 	"github.com/orkhan-huseyn/gim/internal/ast"
@@ -97,10 +100,14 @@ func (l *lowerer) enumDecls(d *ast.EnumDecl) []goast.Decl {
 }
 
 // enumMember lowers Color.Red to Color_Red and Color.values to Color_values
-// for an enum of the package. It returns nil if x is not one.
+// for an enum of the package, and pkg.T.M for a Go type T (see goEnumMember).
+// It returns nil if x is not an enum member.
 // shortcut: a local variable named like an enum is not seen; add scopes when
 // the resolver exists.
 func (l *lowerer) enumMember(x *ast.SelectorExpr) goast.Expr {
+	if sel, ok := x.X.(*ast.SelectorExpr); ok {
+		return l.goEnumMember(sel, x.Sel)
+	}
 	e, ok := x.X.(*ast.Ident)
 	if !ok || l.enums[e.Name] == nil {
 		return nil
@@ -114,5 +121,49 @@ func (l *lowerer) enumMember(x *ast.SelectorExpr) goast.Expr {
 		}
 	}
 	l.errorf(x.Sel, "enum %s has no member %s", e.Name, x.Sel.Name)
+	return nil
+}
+
+// goEnumMember lowers pkg.T.M, where T is a type of the imported package pkg.
+// The members of T are its exported constants of type T in pkg; a constant
+// named T_M, as Gim makes them, is the member M. pkg.T.values is a list of the
+// members sorted by value, because export data has no declaration order. It
+// returns nil if typ is not pkg.T, for example http.DefaultClient.Get.
+func (l *lowerer) goEnumMember(typ *ast.SelectorExpr, sel *ast.Ident) goast.Expr {
+	p, ok := typ.X.(*ast.Ident)
+	if !ok || l.pkgs[p.Name] == "" {
+		return nil
+	}
+	pkg, err := l.importer.Import(l.pkgs[p.Name])
+	if err != nil {
+		return nil // go build reports the missing package
+	}
+	tn, ok := pkg.Scope().Lookup(typ.Sel.Name).(*types.TypeName)
+	if !ok {
+		return nil
+	}
+	var members []*types.Const
+	for _, n := range pkg.Scope().Names() {
+		if c, ok := pkg.Scope().Lookup(n).(*types.Const); ok && c.Exported() && types.Identical(c.Type(), tn.Type()) {
+			members = append(members, c)
+		}
+	}
+	qual := func(name string) goast.Expr { return &goast.SelectorExpr{X: id(p.Name), Sel: id(name)} }
+	if sel.Name == "values" {
+		sort.SliceStable(members, func(i, j int) bool {
+			return constant.Compare(members[i].Val(), token.LSS, members[j].Val())
+		})
+		lit := &goast.CompositeLit{Type: &goast.ArrayType{Elt: qual(tn.Name())}}
+		for _, c := range members {
+			lit.Elts = append(lit.Elts, qual(c.Name()))
+		}
+		return lit
+	}
+	for _, c := range members {
+		if c.Name() == sel.Name || c.Name() == tn.Name()+"_"+sel.Name {
+			return qual(c.Name())
+		}
+	}
+	l.errorf(sel, "%s.%s has no member %s", p.Name, tn.Name(), sel.Name)
 	return nil
 }

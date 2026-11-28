@@ -117,6 +117,7 @@ func TestErrors(t *testing.T) {
 		{"enum E:\n    values\n", "t.gim:2:5: an enum member cannot be named values"},
 		{"enum E(str):\n    A = \"a\"\n    B\n", "t.gim:3:5: B needs a value"},
 		{"enum E:\n    A\nfunc f():\n    x := E.B\n", "t.gim:4:12: enum E has no member B"},
+		{"import time\nfunc f():\n    x := time.Weekday.Funday\n", "t.gim:3:23: time.Weekday has no member Funday"},
 		{"func f():\n    x := a in b\n", "t.gim:2:12: the in operator is not supported yet"},
 		{"func f():\n    for a, b in xs:\n        pass\n", "t.gim:2:5: a for loop over a list or dict has one target"},
 		{"func f():\n    for x in 5:\n        pass\n", "t.gim:2: cannot iterate over int; use range(n)"},
