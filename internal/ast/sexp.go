@@ -113,7 +113,11 @@ func Sexp(n any) string {
 		return list("label", Sexp(n.Label), Sexp(n.Stmt))
 
 	case *VarDecl:
-		return list("var", Sexp(n.Name), Sexp(n.Type), Sexp(n.Value))
+		names := idents(n.Names)
+		if len(n.Names) == 1 {
+			names = n.Names[0].Name
+		}
+		return list("var", names, Sexp(n.Type), Sexp(n.Value))
 	case *ConstDecl:
 		return list("const", Sexp(n.Name), Sexp(n.Type), Sexp(n.Value))
 	case *FuncDecl:

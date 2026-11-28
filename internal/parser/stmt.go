@@ -247,16 +247,32 @@ func (p *parser) caseType() ast.Expr {
 func (p *parser) signature() *ast.Signature {
 	sig := &ast.Signature{}
 	p.expect("(")
+	// Names without a type, as a and b in (a, b: int), wait for the next type.
+	var untyped []*ast.Param
 	for !p.is(")") {
 		prm := &ast.Param{Pos: p.pos()}
 		prm.Variadic = p.got("*")
 		prm.Name = p.ident()
-		p.expect(":")
-		prm.Type = p.typ()
+		if prm.Variadic || !p.is(",") {
+			if prm.Variadic && len(untyped) > 0 {
+				p.errorf(p.tok(), "a variadic parameter cannot share a type")
+			}
+			p.expect(":")
+			prm.Type = p.typ()
+			for _, u := range untyped {
+				u.Type = prm.Type
+			}
+			untyped = nil
+		} else {
+			untyped = append(untyped, prm)
+		}
 		sig.Params = append(sig.Params, prm)
 		if !p.got(",") {
 			break
 		}
+	}
+	if len(untyped) > 0 {
+		p.errorf(p.tok(), "expected :, found %s", describe(p.tok()))
 	}
 	p.expect(")")
 	if p.got("->") {
@@ -271,11 +287,14 @@ func (p *parser) funcLit() ast.Expr {
 	return &ast.FuncLit{Pos: pos(t), Sig: sig, Body: p.block()}
 }
 
-// varDecl parses var Name: Type [= Value] or var Name = Value.
+// varDecl parses var Names: Type [= Value] or var Name = Value.
 func (p *parser) varDecl() *ast.VarDecl {
-	d := &ast.VarDecl{Pos: pos(p.expect("var")), Name: p.ident()}
+	d := &ast.VarDecl{Pos: pos(p.expect("var")), Names: p.identList()}
 	if p.got(":") {
 		d.Type = p.typ()
+	}
+	if len(d.Names) > 1 && (d.Type == nil || p.is("=")) {
+		p.errorf(p.tok(), "a var with several names takes a type and no value; use := for values")
 	}
 	if d.Type == nil || p.is("=") {
 		p.expect("=")

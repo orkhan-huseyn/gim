@@ -268,14 +268,17 @@ func (l *lowerer) constraint(t ast.Expr) goast.Expr {
 
 // valueDecl lowers a VarDecl or ConstDecl.
 func (l *lowerer) valueDecl(s ast.Stmt) *goast.GenDecl {
-	tok, name, typ, val := token.VAR, (*ast.Ident)(nil), ast.Expr(nil), ast.Expr(nil)
+	tok, names, typ, val := token.VAR, []*ast.Ident(nil), ast.Expr(nil), ast.Expr(nil)
 	switch d := s.(type) {
 	case *ast.VarDecl:
-		name, typ, val = d.Name, d.Type, d.Value
+		names, typ, val = d.Names, d.Type, d.Value
 	case *ast.ConstDecl:
-		tok, name, typ, val = token.CONST, d.Name, d.Type, d.Value
+		tok, names, typ, val = token.CONST, []*ast.Ident{d.Name}, d.Type, d.Value
 	}
-	vs := &goast.ValueSpec{Names: []*goast.Ident{id(name.Name)}}
+	vs := &goast.ValueSpec{}
+	for _, name := range names {
+		vs.Names = append(vs.Names, id(name.Name))
+	}
 	if typ != nil {
 		vs.Type = l.typ(typ)
 	}

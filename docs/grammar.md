@@ -181,12 +181,13 @@ FuncDecl   = "func" [ Receiver ] identifier [ TypeParams ] Signature Block .
 Receiver   = "(" identifier ":" Type ")" .
 Signature  = Parameters [ "->" Result ] .
 Parameters = "(" [ Param { "," Param } [ "," ] ] ")" .
-Param      = [ "*" ] identifier ":" Type .
+Param      = identifier { "," identifier } ":" Type
+           | "*" identifier ":" Type .
 Result     = Type | "(" Type { "," Type } [ "," ] ")" .
 
 StructDecl = "struct" identifier [ TypeParams ] [ "(" TypeName { "," TypeName } ")" ] ":"
              newline indent FieldDecl { FieldDecl } dedent .
-FieldDecl  = identifier ":" Type [ Tag ] newline
+FieldDecl  = IdentList ":" Type [ Tag ] newline
            | "pass" newline .
 Tag        = "@" identifier "(" string_lit ")" .
 
@@ -203,14 +204,20 @@ TypeTerm   = [ "~" ] Type .
 EnumDecl   = "enum" identifier [ "(" Type ")" ] ":"
              newline indent EnumMember { EnumMember } dedent .
 EnumMember = identifier [ "=" Expression ] newline .
-VarDecl    = "var" identifier ":" Type [ "=" Expression ]
+IdentList  = identifier { "," identifier } .
+
+VarDecl    = "var" IdentList ":" Type
+           | "var" identifier ":" Type "=" Expression
            | "var" identifier "=" Expression .
 ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
 ```
 
 - A receiver makes a method: `func (r: Rect) Area() -> float64:`. With
   `ref`, the method has a pointer receiver: `func (r: ref Rect) Scale(f: float64):`.
-- Only the last parameter can be variadic (`*xs: T`).
+- Names that share a type are listed once, as in Go: `func f(a, b: int)`,
+  `X, Y: float64` in a struct and `var a, b: int`. A `var` with several names
+  has no value; use `:=` for that.
+- Only the last parameter can be variadic (`*xs: T`). It has its own type.
 - `-> (int, error)` declares multiple results.
 - The names in `struct Dog(Animal):` are embedded fields.
 - The only tag name is `tag`: `Name: str @tag('json:"name"')`.
@@ -593,4 +600,4 @@ FuncLit = "func" Signature Block .
    for a rune constant.
 2. **Conditional expression.** Python has `a if c else b`. Go has no
    equivalent. Should Phase 1 include it?
-3. **Named results and multiple variables in one `var`.** Not in Phase 1.
+3. **Named results.** Gim has none. Results are only types.

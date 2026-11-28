@@ -302,10 +302,11 @@ type CommClause struct {
 
 // Declarations. VarDecl and ConstDecl are also statements.
 type (
-	// VarDecl is var Name: Type = Value. Type or Value can be nil.
+	// VarDecl is var Names: Type = Value. Type or Value can be nil. Only a
+	// VarDecl with one name has a Value.
 	VarDecl struct {
 		Pos
-		Name  *Ident
+		Names []*Ident
 		Type  Expr
 		Value Expr
 	}

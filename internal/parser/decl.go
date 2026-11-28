@@ -244,9 +244,9 @@ func (p *parser) structDecl() ast.Decl {
 			p.expectNewline()
 			continue
 		}
-		f := &ast.Field{Pos: p.pos(), Name: p.ident()}
+		names := p.identList()
 		p.expect(":")
-		f.Type = p.typ()
+		typ, tag := p.typ(), ""
 		if p.is("@") {
 			at := p.next()
 			if name := p.ident(); name.Name != "tag" {
@@ -256,11 +256,23 @@ func (p *parser) structDecl() ast.Decl {
 			if p.tok().Kind != lexer.String {
 				p.errorf(p.tok(), "expected tag string, found %s", describe(p.tok()))
 			}
-			f.Tag = p.next().Text
+			tag = p.next().Text
 			p.expect(")")
 		}
 		p.expectNewline()
-		d.Fields = append(d.Fields, f)
+		// X, Y: float64 gives one Field per name, all with the same type.
+		for _, name := range names {
+			d.Fields = append(d.Fields, &ast.Field{Pos: name.Pos, Name: name, Type: typ, Tag: tag})
+		}
 	}
 	return d
+}
+
+// identList parses identifier { "," identifier }.
+func (p *parser) identList() []*ast.Ident {
+	names := []*ast.Ident{p.ident()}
+	for p.got(",") {
+		names = append(names, p.ident())
+	}
+	return names
 }

@@ -1,0 +1,14 @@
+# Names that share a type can be listed once: parameters, fields and var.
+struct Point:
+    X, Y: float64
+
+func add(a, b: int, label: str) -> int:
+    var x, y: int
+    x, y = a, b
+    print(label)
+    return x + y
+
+func main():
+    p := Point(X=1, Y=2)
+    print(p.X + p.Y)
+    print(add(1, 2, "sum"))

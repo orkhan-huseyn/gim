@@ -40,6 +40,7 @@ func TestStmt(t *testing.T) {
 		{"pass", "pass"},
 		{"var x: int", "(var x int _)"},
 		{"var x = 1", "(var x _ 1)"},
+		{"var a, b: int", "(var (a b) int _)"},
 		{"var m: dict[str, int] = {}", "(var m (index dict str int) (dict))"},
 		{"const N = 10", "(const N _ 10)"},
 		{"const N: int64 = 10", "(const N int64 10)"},
@@ -110,7 +111,7 @@ const Max = 10
 var count: int
 
 struct Point(Base):
-    X: float64
+    X, Y: float64
     Name: str @tag('json:"name"')
 
 struct Empty:
@@ -119,7 +120,7 @@ struct Empty:
 func TotalArea(*shapes: Shape) -> float64:
     return 0.0
 
-func divmod(a: int, b: int) -> (int, int):
+func divmod(a, b: int) -> (int, int):
     return a // b, a % b
 
 struct Node:
@@ -177,7 +178,7 @@ func g():
 (import "a" _ (B _) (D _))
 (const Max _ 10)
 (var count int _)
-(struct Point (Base) (field X float64) (field Name str 'json:"name"'))
+(struct Point (Base) (field X float64) (field Y float64) (field Name str 'json:"name"'))
 (struct Empty ())
 (func TotalArea ((* shapes Shape)) (float64) (block (return 0.0)))
 (func divmod ((a int) (b int)) (int int) (block (return (// a b) (% a b))))
@@ -219,6 +220,9 @@ func TestFileErrors(t *testing.T) {
 		{"func f():\n    pass\nimport fmt\n", "t.gim:3:1: imports must come before other declarations"},
 		{"struct P:\n    X: int @json('x')\n", "t.gim:2:12: unknown field decorator @json"},
 		{"import \"\"\n", `t.gim:1:8: invalid import path ""`},
+		{"func f(a, *b: int):\n    pass\n", "t.gim:1:13: a variadic parameter cannot share a type"},
+		{"func f(a, b):\n    pass\n", `t.gim:1:12: expected :, found ")"`},
+		{"var a, b = 1, 2\n", "t.gim:1:10: a var with several names takes a type and no value"},
 		{"import fmt,\n", `t.gim:1:12: expected name, found newline`},
 		{"func f(x):\n    pass\n", `t.gim:1:9: expected :, found ")"`},
 		{"func (r) F():\n    pass\n", `t.gim:1:8: expected :, found ")"`},
