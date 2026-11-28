@@ -217,7 +217,7 @@ ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
   `ref`, the method has a pointer receiver: `func (r: ref Rect) Scale(f: float64):`.
 - Names that share a type are listed once, as in Go: `func f(a, b: int)`,
   `X, Y: float64` in a struct and `var a, b: int`. A `var` with several names
-  has no value; use `:=` for that.
+  has no value; use `:=` for that. A field with `@tag` cannot be in a group.
 - Only the last parameter can be variadic (`*xs: T`). It has its own type.
 - `-> (int, error)` declares multiple results.
 - The names in `struct Dog(Animal):` are embedded fields.

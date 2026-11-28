@@ -249,6 +249,9 @@ func (p *parser) structDecl() ast.Decl {
 		typ := p.typ()
 		var tags []*ast.KeywordArg
 		if p.is("@") {
+			if len(names) > 1 {
+				p.errorf(p.tok(), "a field with @tag cannot be in a group; give each field its own line")
+			}
 			tags = p.fieldTags()
 		}
 		p.expectNewline()

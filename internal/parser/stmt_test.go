@@ -223,6 +223,7 @@ func TestFileErrors(t *testing.T) {
 		{"x := 1\n", `t.gim:1:1: expected declaration, found "x"`},
 		{"func f():\n    pass\nimport fmt\n", "t.gim:3:1: imports must come before other declarations"},
 		{"struct P:\n    X: int @tag(\"x\")\n", `t.gim:2:17: write tags as key="value"`},
+		{"struct P:\n    X, Y: int @tag(json=\"x\")\n", "t.gim:2:15: a field with @tag cannot be in a group"},
 		{"struct P:\n    X: int @json(x=\"x\")\n", "t.gim:2:12: unknown field decorator @json"},
 		{"import \"\"\n", `t.gim:1:8: invalid import path ""`},
 		{"func f(a, *b: int):\n    pass\n", "t.gim:1:13: a variadic parameter cannot share a type"},
