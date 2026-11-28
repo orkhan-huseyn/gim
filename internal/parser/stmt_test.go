@@ -63,6 +63,13 @@ func TestStmt(t *testing.T) {
 			"(typeswitch v x (case (int str) (block a)) (case (nil) (block b)) (default (block c)))"},
 		{"switch type(f()):\n    case ref T:\n        a", "(typeswitch _ (call f) (case ((ref T)) (block a)))"},
 		{"v, ok := x as? T", "(:= (v ok) (as? x T))"},
+		{"go f(x)", "(go (call f x))"},
+		{"defer mu.Unlock()", "(defer (call (. mu Unlock)))"},
+		{"go func():\n    a", "(go (func () () (block a)))"},
+		{"ch <- x + 1", "(<- ch (+ x 1))"},
+		{"v, ok := <-ch", "(:= (v ok) (<- ch))"},
+		{"select:\n    case v := <-a:\n        x\n    case b <- 1:\n        y\n    case <-c:\n        z\n    default:\n        w",
+			"(select (case (:= v (<- a)) (block x)) (case (<- b 1) (block y)) (case (<- c) (block z)) (default (block w)))"},
 		{"switch x:\n    case (a | b):\n        c", "(switch x (case ((| a b)) (block c)))"},
 		{"switch:\n    case x > 0:\n        a", "(switch _ (case ((> x 0)) (block a)))"},
 

@@ -103,7 +103,7 @@ func (p *parser) typeAssert() ast.Expr {
 }
 
 func (p *parser) unary() ast.Expr {
-	if p.is("-") || p.is("+") || p.is("^") || p.is("ref") || p.is("deref") {
+	if p.is("-") || p.is("+") || p.is("^") || p.is("ref") || p.is("deref") || p.is("<-") {
 		t := p.next()
 		return &ast.UnaryExpr{Pos: pos(t), Op: t.Text, X: p.unary()}
 	}

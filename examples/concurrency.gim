@@ -1,0 +1,80 @@
+# Goroutines, channels, select and defer.
+
+import sort
+import sync
+import time
+
+# worker reads jobs until the channel is closed. It can only receive from
+# jobs and only send to results.
+func worker(id: int, jobs: ReceiveChannel[int], results: SendChannel[int], wg: ref sync.WaitGroup):
+    defer wg.Done()
+    for j in jobs:
+        results <- j * j
+
+struct Counter:
+    mu: sync.Mutex
+    n: int
+
+func (c: ref Counter) Inc():
+    c.mu.Lock()
+    defer c.mu.Unlock()
+    c.n += 1
+
+func main():
+    jobs := make(Channel[int], 10)
+    results := make(Channel[int], 10)
+    var wg: sync.WaitGroup
+    for id in range(3):
+        wg.Add(1)
+        go worker(id, jobs, results, ref wg)
+    for i in range(1, 6):
+        jobs <- i
+    close(jobs)
+
+    # Close results once every worker is done.
+    go func():
+        wg.Wait()
+        close(results)
+
+    squares := list[int]()
+    for r in results:
+        squares = append(squares, r)
+    sort.Ints(squares)
+    print(squares)
+
+    # A mutex shared by 100 goroutines.
+    c := ref Counter()
+    var wg2: sync.WaitGroup
+    for _ in range(100):
+        wg2.Add(1)
+        go func():
+            defer wg2.Done()
+            c.Inc()
+    wg2.Wait()
+    print("count:", c.n)
+
+    # select waits for whichever channel is ready first.
+    done := make(Channel[str])
+    go func():
+        time.Sleep(10 * time.Millisecond)
+        done <- "finished"
+    select:
+        case msg := <-done:
+            print(msg)
+        case <-time.After(time.Second):
+            print("timed out")
+
+    # v, ok tells a value from a closed channel.
+    ch := make(Channel[int], 1)
+    ch <- 7
+    close(ch)
+    v, ok := <-ch
+    print(v, ok)
+    v, ok = <-ch
+    print(v, ok)
+
+    select:
+        case x := <-ch:
+            print("closed channels are always ready:", x)
+        default:
+            print("never printed")

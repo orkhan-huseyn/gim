@@ -257,6 +257,26 @@ type (
 		Cases      []*CaseClause
 	}
 
+	// CallStmt is go Call or defer Call; Tok is "go" or "defer". Call is a
+	// CallExpr, or a FuncLit, which is called with no arguments.
+	CallStmt struct {
+		Pos
+		Tok  string
+		Call Expr
+	}
+
+	// SendStmt is Chan <- Value.
+	SendStmt struct {
+		Pos
+		Chan, Value Expr
+	}
+
+	// SelectStmt is select: with communication cases.
+	SelectStmt struct {
+		Pos
+		Cases []*CommClause
+	}
+
 	// LabeledStmt is Label: Stmt.
 	LabeledStmt struct {
 		Pos
@@ -270,6 +290,14 @@ type CaseClause struct {
 	Pos
 	Values []Expr
 	Body   []Stmt
+}
+
+// CommClause is one case of a select: a send, a receive or an assignment
+// from a receive. Comm is nil for default.
+type CommClause struct {
+	Pos
+	Comm Stmt
+	Body []Stmt
 }
 
 // Declarations. VarDecl and ConstDecl are also statements.
@@ -413,6 +441,9 @@ func (*WhileStmt) stmtNode()   {}
 func (*ForStmt) stmtNode()     {}
 func (*SwitchStmt) stmtNode()  {}
 func (*LabeledStmt) stmtNode() {}
+func (*CallStmt) stmtNode()    {}
+func (*SendStmt) stmtNode()    {}
+func (*SelectStmt) stmtNode()  {}
 func (*VarDecl) stmtNode()     {}
 func (*ConstDecl) stmtNode()   {}
 func (*TypeDecl) stmtNode()    {}

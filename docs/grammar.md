@@ -82,15 +82,15 @@ letters.
 ### 1.5 Keywords
 
 ```
-and       as        break     case      chan      const     continue
-default   defer     deref     elif      else      enum      for
-from      func      go        goto      if        import    in
-interface is        mut       not       or        pass      ref
-return    select    struct    switch    var       while     true
-false     nil
+and       as        break     case      const     continue  default
+defer     deref     elif      else      enum      for       from
+func      go        goto      if        import    in        interface
+is        mut       not       or        pass      ref       return
+select    struct    switch    var       while     true      false
+nil
 ```
 
-`chan`, `defer`, `go`, `goto`, `mut` and `select` are reserved for Phase 2.
+`goto` and `mut` are reserved for Phase 2.
 `enum` declares an enum (§3). Built-in names such as `print`, `len`, `range`,
 `list`, `dict`, `str` and `cap` are identifiers, not keywords.
 
@@ -99,12 +99,12 @@ false     nil
 ```
 +    -    *    /    //   %    &    |    ^    <<   >>   &^
 +=   -=   *=   /=   //=  %=   &=   |=   ^=   <<=  >>=  &^=
-==   !=   <    <=   >    >=   =    :=   ->   @
+==   !=   <    <=   >    >=   =    :=   ->   <-   @
 (    )    [    ]    {    }    ,    :    .    ?    ~
 ```
 
 `?` appears only in `as?`, and `~` only in type sets (§3).
-`<-` is reserved for Phase 2. The lexer uses the longest match. For example,
+`<-` sends to and receives from a channel (§5, §6). The lexer uses the longest match. For example,
 `//=` is one token.
 
 ### 1.7 Literals
@@ -302,6 +302,11 @@ FuncType  = "func" "(" [ ParamType { "," ParamType } [ "," ] ] ")" [ "->" Result
 ParamType = [ "*" ] Type .
 ```
 
+- `Channel[T]` is the Go channel `chan T`. `SendChannel[T]` (`chan<- T`)
+  can only send and `ReceiveChannel[T]` (`<-chan T`) can only receive. A
+  `Channel[T]` converts to either. Make one with `make(Channel[T], size)`.
+  `<-ch` receives, and `v, ok := <-ch` sets `ok` to `false` once `ch` is
+  closed and empty.
 - `list[T]`, `dict[K, V]` and `array[T, N]` are type names with type
   arguments. The `N` of `array` is a constant expression.
 - `str`, `int`, `float64` and the other basic types are identifiers.
@@ -323,7 +328,10 @@ EOS          = newline | (* nothing, when the previous token is dedent *) .
 
 SimpleStmt   = ExprStmt | ShortVarDecl | Assignment | AugAssignment
              | VarDecl | ConstDecl | TypeDecl | ReturnStmt | BreakStmt | ContinueStmt
-             | "pass" .
+             | SendStmt | GoStmt | DeferStmt | "pass" .
+SendStmt     = Expression "<-" Expression .
+GoStmt       = "go" ( Expression | FuncLit ) .
+DeferStmt    = "defer" ( Expression | FuncLit ) .
 ExprStmt     = Expression .
 ShortVarDecl = ExpressionList ":=" ExpressionList .
 Assignment   = ExpressionList "=" ExpressionList .
@@ -334,7 +342,7 @@ ReturnStmt   = "return" [ ExpressionList ] .
 BreakStmt    = "break" [ identifier ] .
 ContinueStmt = "continue" [ identifier ] .
 
-CompoundStmt = IfStmt | WhileStmt | ForStmt | SwitchStmt | LabeledStmt .
+CompoundStmt = IfStmt | WhileStmt | ForStmt | SwitchStmt | SelectStmt | LabeledStmt .
 IfStmt       = "if" Expression Block { "elif" Expression Block } [ "else" Block ] .
 WhileStmt    = "while" Expression Block .
 ForStmt      = "for" ForTargets "in" Expression Block .
@@ -342,6 +350,9 @@ ForTargets   = identifier [ "," identifier ] .
 SwitchStmt   = "switch" [ Expression ] ":" newline indent CaseClause { CaseClause } dedent .
 CaseClause   = "case" CaseValue { "|" CaseValue } Block | "default" Block .
 CaseValue    = BitXor .
+SelectStmt   = "select" ":" newline indent CommClause { CommClause } dedent .
+CommClause   = "case" ( SendStmt | Expression | ShortVarDecl | Assignment ) Block
+             | "default" Block .
 LabeledStmt  = identifier ":" ( ForStmt | WhileStmt | SwitchStmt ) .
 
 ExpressionList = Expression { "," Expression } .
@@ -371,6 +382,11 @@ ExpressionList = Expression { "," Expression } .
   level, so a bitwise or needs parentheses: `case (a | b):`.
 - `switch type(x) as v:` is a type switch, `switch v := x.(type)` in Go. The
   case values are types or `nil`, separated by `|`. `as v` can be left out.
+- `go f(x)` and `defer f(x)` take a call. `go func():` followed by a block
+  runs the block in a new goroutine: it is Go's `go func() { ... }()`. The
+  same holds for `defer func():`.
+- `ch <- v` sends. A `select` case is a send, a receive `<-ch`, or an
+  assignment from a receive: `case v := <-ch:` or `case v, ok := <-ch:`.
 - A label can only be on a loop or a `switch`. `goto` comes in Phase 2.
 - There are no one-line blocks. `if x: return` is an error. The block always
   starts on a new line.
@@ -397,7 +413,7 @@ parentheses where Go has a different order.
 | 10 | `+` `-` | left |
 | 11 | `*` `/` `//` `%` | left |
 | 12 | `as` `as?` | left |
-| 13 | `-` `+` `^` `ref` `deref` (unary) | — |
+| 13 | `-` `+` `^` `ref` `deref` `<-` (unary) | — |
 | 14 | `.x` `[i]` `(args)` | left |
 
 Comparisons do not chain. `a < b < c` is a syntax error, because Python and Go
@@ -420,7 +436,7 @@ Shift      = Sum { ( "<<" | ">>" ) Sum } .
 Sum        = Term { ( "+" | "-" ) Term } .
 Term       = AsExpr { ( "*" | "/" | "//" | "%" ) AsExpr } .
 AsExpr     = Unary { ( "as" | "as?" ) Type } .
-Unary      = ( "-" | "+" | "^" | "ref" | "deref" ) Unary | Primary .
+Unary      = ( "-" | "+" | "^" | "ref" | "deref" | "<-" ) Unary | Primary .
 
 Primary    = Operand { Selector | Index | Call } .
 Selector   = "." identifier .

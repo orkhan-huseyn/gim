@@ -63,6 +63,13 @@ func (p *parser) stmt() ast.Stmt {
 		s.Iter = p.expr()
 		s.Body = p.block()
 		return s
+	case isOp(t, "go") || isOp(t, "defer"):
+		p.next()
+		s := &ast.CallStmt{Pos: pos(t), Tok: t.Text, Call: p.expr()}
+		p.eos()
+		return s
+	case isOp(t, "select"):
+		return p.selectStmt()
 	case isOp(t, "switch"):
 		return p.switchStmt()
 	case t.Kind == lexer.Ident && isOp(p.peek(1), ":") &&
@@ -109,6 +116,10 @@ func (p *parser) simpleStmt() ast.Stmt {
 	}
 	lhs := p.exprList()
 	op := p.tok()
+	if isOp(op, "<-") && len(lhs) == 1 {
+		p.next()
+		return &ast.SendStmt{Pos: pos(op), Chan: lhs[0], Value: p.expr()}
+	}
 	if !isOp(op, ":=") && !isOp(op, "=") && !(op.Kind == lexer.Op && augOps[op.Text]) {
 		if len(lhs) > 1 {
 			p.errorf(op, "expected := or =, found %s", describe(op))
@@ -190,6 +201,21 @@ func (p *parser) switchStmt() ast.Stmt {
 			for p.got("|") {
 				c.Values = append(c.Values, p.binary(bitXorLevel))
 			}
+		}
+		c.Body = p.block()
+		s.Cases = append(s.Cases, c)
+	}
+	return s
+}
+
+func (p *parser) selectStmt() ast.Stmt {
+	s := &ast.SelectStmt{Pos: pos(p.expect("select"))}
+	p.openBlock()
+	for !p.got(lexer.Dedent) {
+		c := &ast.CommClause{Pos: p.pos()}
+		if !p.got("default") {
+			p.expect("case")
+			c.Comm = p.simpleStmt()
 		}
 		c.Body = p.block()
 		s.Cases = append(s.Cases, c)

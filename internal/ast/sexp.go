@@ -95,6 +95,20 @@ func Sexp(n any) string {
 			return list("typeswitch", Sexp(n.Bind), Sexp(n.Subject), strings.Join(cs, " "))
 		}
 		return list("switch", Sexp(n.Subject), strings.Join(cs, " "))
+	case *CallStmt:
+		return list(n.Tok, Sexp(n.Call))
+	case *SendStmt:
+		return list("<-", Sexp(n.Chan), Sexp(n.Value))
+	case *SelectStmt:
+		var cs []string
+		for _, c := range n.Cases {
+			if c.Comm == nil {
+				cs = append(cs, list("default", block(c.Body)))
+			} else {
+				cs = append(cs, list("case", Sexp(c.Comm), block(c.Body)))
+			}
+		}
+		return list("select", cs...)
 	case *LabeledStmt:
 		return list("label", Sexp(n.Label), Sexp(n.Stmt))
 

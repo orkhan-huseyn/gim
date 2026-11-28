@@ -17,10 +17,9 @@ struct Counter:
 
 func (c: ref Counter) Handle(w: http.ResponseWriter, r: ref http.Request):
     c.mu.Lock()
+    defer c.mu.Unlock()
     c.n += 1
-    n := c.n
-    c.mu.Unlock()
-    fmt.Fprintln(w, "hits:", n)
+    fmt.Fprintln(w, "hits:", c.n)
 
 struct Info:
     Name: str @tag('json:"name"')

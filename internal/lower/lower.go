@@ -211,6 +211,14 @@ func (l *lowerer) typeDecl(d *ast.TypeDecl) *goast.GenDecl {
 	return &goast.GenDecl{Tok: token.TYPE, Specs: []goast.Spec{spec}}
 }
 
+// chanDirs are the channel types: Channel[T] is chan T, SendChannel[T] is
+// chan<- T and ReceiveChannel[T] is <-chan T.
+var chanDirs = map[string]goast.ChanDir{
+	"Channel":        goast.SEND | goast.RECV,
+	"SendChannel":    goast.SEND,
+	"ReceiveChannel": goast.RECV,
+}
+
 // typeParams lowers [T: C, U] to [T C, U any]. It returns nil for none.
 func (l *lowerer) typeParams(tps []*ast.TypeParam) *goast.FieldList {
 	if len(tps) == 0 {
@@ -320,6 +328,10 @@ func (l *lowerer) typ(t ast.Expr) goast.Expr {
 			return &goast.MapType{Key: l.typ(t.Indices[0]), Value: l.typ(t.Indices[1])}
 		case base.Name == "array" && len(t.Indices) == 2:
 			return &goast.ArrayType{Len: l.expr(t.Indices[1]), Elt: l.typ(t.Indices[0])}
+		case chanDirs[base.Name] != 0 && len(t.Indices) == 1:
+			return &goast.ChanType{Dir: chanDirs[base.Name], Value: l.typ(t.Indices[0])}
+		case chanDirs[base.Name] != 0:
+			l.errorf(t, "wrong number of type arguments; write %s[T]", base.Name)
 		case base.Name == "list" || base.Name == "dict" || base.Name == "array":
 			l.errorf(t, "wrong number of type arguments; write %s", map[string]string{"list": "list[T]", "dict": "dict[K, V]", "array": "array[T, N]"}[base.Name])
 		}

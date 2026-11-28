@@ -62,6 +62,38 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 			sw.Body.List = append(sw.Body.List, &goast.CaseClause{List: l.exprs(c.Values), Body: l.block(c.Body).List})
 		}
 		return []goast.Stmt{sw}
+	case *ast.CallStmt:
+		var call goast.Expr
+		switch c := s.Call.(type) {
+		case *ast.CallExpr:
+			call = l.expr(c)
+		case *ast.FuncLit:
+			call = &goast.CallExpr{Fun: l.expr(c)}
+		default:
+			l.errorf(s.Call, "%s needs a function call or a func block", s.Tok)
+		}
+		if _, ok := call.(*goast.CallExpr); !ok {
+			l.errorf(s.Call, "%s needs a function call, not a struct literal", s.Tok)
+		}
+		if s.Tok == "go" {
+			return []goast.Stmt{&goast.GoStmt{Call: call.(*goast.CallExpr)}}
+		}
+		return []goast.Stmt{&goast.DeferStmt{Call: call.(*goast.CallExpr)}}
+	case *ast.SendStmt:
+		return []goast.Stmt{&goast.SendStmt{Chan: paren(l.expr(s.Chan)), Value: l.expr(s.Value)}}
+	case *ast.SelectStmt:
+		sel := &goast.SelectStmt{Body: &goast.BlockStmt{}}
+		for _, c := range s.Cases {
+			cc := &goast.CommClause{Body: l.block(c.Body).List}
+			if c.Comm != nil {
+				if !isComm(c.Comm) {
+					l.errorf(c.Comm, "a select case must send (ch <- v) or receive (<-ch)")
+				}
+				cc.Comm = l.stmt(c.Comm)[0]
+			}
+			sel.Body.List = append(sel.Body.List, cc)
+		}
+		return []goast.Stmt{sel}
 	case *ast.LabeledStmt:
 		return []goast.Stmt{&goast.LabeledStmt{Label: id(s.Label.Name), Stmt: l.stmt(s.Stmt)[0]}}
 	case *ast.VarDecl, *ast.ConstDecl:
@@ -71,6 +103,24 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 	}
 	l.errorf(s, "%s is not supported yet", nodeName(s))
 	return nil
+}
+
+// isComm reports whether s can be a select case: ch <- v, <-ch, or an
+// assignment from <-ch.
+func isComm(s ast.Stmt) bool {
+	recv := func(x ast.Expr) bool {
+		u, ok := x.(*ast.UnaryExpr)
+		return ok && u.Op == "<-"
+	}
+	switch s := s.(type) {
+	case *ast.SendStmt:
+		return true
+	case *ast.ExprStmt:
+		return recv(s.X)
+	case *ast.AssignStmt:
+		return len(s.Rhs) == 1 && recv(s.Rhs[0]) && (s.Op == ":=" || s.Op == "=")
+	}
+	return false
 }
 
 // typeSwitch lowers switch type(x) as v to switch v := x.(type).
@@ -283,7 +333,9 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 		}
 	}
 	if t := l.compositeType(c.Fun); t != nil {
-		switch {
+		switch _, isChan := t.(*goast.ChanType); {
+		case isChan && len(c.Args) == 0:
+			l.errorf(c, "make a channel with make(%s, size)", "Channel[T]")
 		case len(c.Args) == 0:
 			return &goast.CompositeLit{Type: t}
 		case len(c.Args) == 1 && isLit(c.Args[0]):
@@ -319,7 +371,7 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 // array[T, N], and nil otherwise.
 func (l *lowerer) compositeType(fun ast.Expr) goast.Expr {
 	if ix, ok := fun.(*ast.IndexExpr); ok {
-		if base, ok := ix.X.(*ast.Ident); ok && (base.Name == "list" || base.Name == "dict" || base.Name == "array") {
+		if base, ok := ix.X.(*ast.Ident); ok && (base.Name == "list" || base.Name == "dict" || base.Name == "array" || chanDirs[base.Name] != 0) {
 			return l.typ(fun)
 		}
 	}
