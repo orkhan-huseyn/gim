@@ -242,6 +242,8 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		case lexer.String:
 			return &goast.BasicLit{Kind: token.STRING, Value: strconv.Quote(l.str(x, x.Value))}
 		}
+	case *ast.FString:
+		return l.fstring(x)
 	case *ast.UnaryExpr:
 		switch x.Op {
 		case "ref":

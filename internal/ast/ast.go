@@ -41,11 +41,23 @@ type (
 		Name string
 	}
 
-	// BasicLit is a number or string literal. Value is the source text.
+	// BasicLit is a number, string or char literal. Value is the source text.
 	BasicLit struct {
 		Pos
-		Kind  lexer.Kind // Int, Float, String or FString
+		Kind  lexer.Kind // Int, Float, String or Char
 		Value string
+	}
+
+	// FString is f"..." (a string) or e"..." (an error). Text holds the
+	// literal pieces as Go string bodies, with escapes not yet decoded;
+	// Text[i] comes before Values[i]. Specs[i] is the fmt verb of
+	// Values[i] without %, or "" for %v.
+	FString struct {
+		Pos
+		Error  bool
+		Text   []string // len(Values) + 1 pieces
+		Values []Expr
+		Specs  []string
 	}
 
 	// UnaryExpr is -x, +x, ^x, not x, ref x or deref x. As a type, ref T is
@@ -415,6 +427,7 @@ type File struct {
 
 func (*Ident) exprNode()          {}
 func (*BasicLit) exprNode()       {}
+func (*FString) exprNode()        {}
 func (*UnaryExpr) exprNode()      {}
 func (*BinaryExpr) exprNode()     {}
 func (*NamedExpr) exprNode()      {}

@@ -9,9 +9,9 @@ literal keyword or operator.
 
 **Scope.** Imports, functions, variables, constants, control flow, structs,
 methods, `ref`/`deref`, lists, dicts, closures, interfaces, generics, enums,
-type switches and assertions, channels, `go`, `defer`, `select`, `goto` and
-`fallthrough`. Lambdas, comprehensions and f-strings are parsed but not
-lowered yet. Later phases add tuple values and decorators.
+type switches and assertions, channels, `go`, `defer`, `select`, `goto`,
+`fallthrough`, f-strings and e-strings. Lambdas and comprehensions are parsed
+but not lowered yet. Later phases add tuple values and decorators.
 
 ---
 
@@ -116,10 +116,15 @@ nil
   triple-quoted strings.
 - **Chars:** `'a'`, `'\n'`, `'é'`. A char literal holds one character and has
   the syntax of a Go rune literal. Its type is `char`, Go's `rune`.
-- **f-strings:** `f"..."`. `{Expression}` puts in
-  a value. `{Expression:spec}` adds a format spec, for example `{x:.2f}`.
-  `{{` and `}}` are literal braces. The lexer tokenizes the expression
-  recursively. The expression cannot contain `"`.
+- **f-strings:** `f"..."` builds a string. `{Expression}` puts in a value
+  (`%v`). `{Expression:spec}` gives a Go fmt verb without `%`, for example
+  `{x:.2f}` or `{n:d}`. `{{` and `}}` are literal braces. The expression
+  cannot contain `"`. `f"{x} and {y:.2f}"` is
+  `fmt.Sprintf("%v and %.2f", x, y)`.
+- **e-strings:** `e"..."` builds an error, with the same rules. A value
+  whose type is `error` gets `%w`, so it is wrapped: `e"load {path}: {err}"`
+  is `fmt.Errorf("load %v: %w", path, err)`. Without values, `e"..."` is
+  `errors.New("...")`.
 
 ---
 

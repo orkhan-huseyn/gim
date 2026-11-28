@@ -2,6 +2,7 @@ package ast
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -18,6 +19,16 @@ func Sexp(n any) string {
 		return n.Name
 	case *BasicLit:
 		return n.Value
+	case *FString:
+		name := "fstring"
+		if n.Error {
+			name = "estring"
+		}
+		parts := []string{strconv.Quote(n.Text[0])}
+		for i, v := range n.Values {
+			parts = append(parts, list("", Sexp(v), strconv.Quote(n.Specs[i])), strconv.Quote(n.Text[i+1]))
+		}
+		return list(name, parts...)
 	case *UnaryExpr:
 		return list(n.Op, Sexp(n.X))
 	case *BinaryExpr:

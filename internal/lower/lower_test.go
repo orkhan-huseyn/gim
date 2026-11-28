@@ -73,6 +73,9 @@ func TestExprs(t *testing.T) {
 		{"f(*xs)", "f(xs...)"},
 		{"m[K, V]", "m[K, V]"},
 		{"ref x", "&x"},
+		{`f"{x} is {y:.2f}%"`, `fmt.Sprintf("%v is %.2f%%", x, y)`},
+		{`f"100%\n"`, `"100%\n"`},
+		{`e"no such user"`, `errors.New("no such user")`},
 		{"sleep(2)", "time.Sleep(2 * time.Second)"},
 		{"sleep(0.5)", "time.Sleep(time.Duration(0.5 * float64(time.Second)))"},
 		{"sleep(n)", "time.Sleep(time.Duration(float64(n) * float64(time.Second)))"},
@@ -150,7 +153,6 @@ func TestErrors(t *testing.T) {
 		{"from a import B\n", "t.gim:1:1: from-imports are not supported yet"},
 		{"func f(x: list[int, int]):\n    pass\n", "t.gim:1:15: wrong number of type arguments; write list[T]"},
 		{"struct S[T]:\n    X: T\nfunc (s: S[T]) M[U]():\n    pass\n", "t.gim:3:18: a method cannot have type parameters"},
-		{"func f():\n    print(f\"{x}\")\n", "t.gim:2:11: BasicLit is not supported yet"},
 	}
 	for _, c := range cases {
 		_, err := lowerSrc("t.gim", []byte(c.src))

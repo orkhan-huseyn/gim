@@ -13,7 +13,11 @@ func TestExpr(t *testing.T) {
 		{"x", "x"},
 		{"42", "42"},
 		{`"s"`, `"s"`},
-		{`f"{x}"`, `f"{x}"`},
+		{`f"{x}"`, `(fstring "" (x "") "")`},
+		{`f"a {x + 1:.2f} b {{c}} {m['}']}"`, `(fstring "a " ((+ x 1) ".2f") " b {c} " ((index m '}') "") "")`},
+		{`f"{xs[1:2]:v}\n"`, `(fstring "" ((slice xs 1 2 _) "v") "\\n")`},
+		{`e"open {path}: {err}"`, `(estring "open " (path "") ": " (err "") "")`},
+		{`e"failed"`, `(estring "failed")`},
 		{"nil", "nil"},
 		{"(x)", "x"},
 
@@ -123,6 +127,11 @@ func TestExprErrors(t *testing.T) {
 		{"a b", `expr:1:3: unexpected "b"`},
 		{"(a + b) -> a", `expr:1:4: expected ), found "+"`},
 		{"[x for]", `expr:1:7: expected name, found "]"`},
+		{`f"a } b"`, "expr:1:5: single } in a string with values"},
+		{`f"a {x"`, "expr:1:5: { has no closing }"},
+		{`f"{ }"`, "expr:1:5: empty {} in a string with values"},
+		{`f"{x:5}"`, `expr:1:6: invalid format spec "5"`},
+		{`f"ab {x +}"`, "expr:1:10: expected expression"},
 	}
 	for _, c := range cases {
 		_, err := ParseExpr(c.src)

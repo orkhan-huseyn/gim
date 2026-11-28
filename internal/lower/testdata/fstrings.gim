@@ -1,0 +1,17 @@
+# f"..." builds a string and e"..." an error. An error value is wrapped (%w).
+import errors, os
+
+func load(path: str) -> error:
+    f, err := os.Open(path)
+    if err is not nil:
+        return e"load {path}: {err}"
+    f.Close()
+    return nil
+
+func main():
+    name, score := "Ada", 97.456
+    print(f"{name} scored {score:.1f}% {{ok}}")
+    err := load("/no/such/file")
+    print(err)
+    print(errors.Is(err, os.ErrNotExist))
+    print(e"plain error", e"count {len(name):d}")

@@ -264,7 +264,7 @@ func (l *lexer) scan() Kind {
 		word := string(l.src[start:l.pos])
 		if l.at('"') {
 			switch word {
-			case "f":
+			case "f", "e":
 				return l.scanString(FString)
 			case "r", "rf", "fr":
 				l.errorf(l.line, start-l.lineStart+1, "Gim has no %s\"...\" strings; use `...` for a raw string", word)

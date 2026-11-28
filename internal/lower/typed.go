@@ -24,6 +24,7 @@ const placeholders = `
 func __gim_iter[T any](x T) T { return x }
 func __gim_list[T any](xs ...T) []T { return xs }
 func __gim_dict[K comparable, V any](k []K, v []V) map[K]V { return nil }
+func __gim_fmt(format string) string { return format }
 `
 
 func placeholder(name string, args ...goast.Expr) goast.Expr {
@@ -151,6 +152,9 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 		}
 		if r, ok := n.(*goast.RangeStmt); ok {
 			err = rangeStmt(r, info, fset)
+		}
+		if c, ok := n.(*goast.CallExpr); ok {
+			wrapErrors(c, info)
 		}
 		// Children are replaced before Inspect visits them, so nested
 		// literals are replaced too.
