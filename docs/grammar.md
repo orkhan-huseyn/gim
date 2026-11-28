@@ -83,15 +83,15 @@ letters.
 
 ```
 and       as        break     case      chan      const     continue
-default   defer     deref     elif      else      for       from
-func      go        goto      if        import    in        interface
-is        mut       not       or        pass      ref       return
-select    struct    switch    var       while     true      false
-nil
+default   defer     deref     elif      else      enum      for
+from      func      go        goto      if        import    in
+interface is        mut       not       or        pass      ref
+return    select    struct    switch    var       while     true
+false     nil
 ```
 
-`chan`, `defer`, `go`, `goto`, `interface`, `mut` and `select` are reserved for
-Phase 2. Built-in names such as `print`, `len`, `range`,
+`chan`, `defer`, `go`, `goto`, `mut` and `select` are reserved for Phase 2.
+`enum` is reserved; enums (§3) are not implemented yet. Built-in names such as `print`, `len`, `range`,
 `list`, `dict`, `str` and `cap` are identifiers, not keywords.
 
 ### 1.6 Operators and punctuation
@@ -135,7 +135,7 @@ ImportNames  = ImportName { "," ImportName }
              | "(" ImportName { "," ImportName } [ "," ] ")" .
 ImportName   = identifier [ "as" identifier ] .
 
-TopLevelDecl = FuncDecl | StructDecl | InterfaceDecl | TypeDecl newline
+TopLevelDecl = FuncDecl | StructDecl | InterfaceDecl | EnumDecl | TypeDecl newline
              | VarDecl newline | ConstDecl newline .
 ```
 
@@ -166,6 +166,9 @@ InterfaceDecl = "interface" identifier [ "(" TypeName { "," TypeName } ")" ] ":"
 MethodSpec = "func" identifier Signature newline
            | "pass" newline .
 TypeDecl   = "type" identifier [ "=" ] Type .
+EnumDecl   = "enum" identifier [ "(" Type ")" ] ":"
+             newline indent EnumMember { EnumMember } dedent .
+EnumMember = identifier [ "=" Expression ] newline .
 VarDecl    = "var" identifier ":" Type [ "=" Expression ]
            | "var" identifier "=" Expression .
 ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
@@ -182,8 +185,54 @@ ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
   interfaces. An interface with no methods of its own has one `pass` line.
 - `type Celsius float64` declares a new type and `type ID = str` an alias, as
   in Go. A `TypeDecl` is also a statement, for a local type.
+- `enum Color:` declares the type `Color` and one constant per member. Gim
+  has no `iota`: an enum replaces it. See *Enums* below.
 - `type` is not a keyword. It starts a declaration only when a name follows
   it, so `type(x)` is still a call.
+
+### Enums
+
+```python
+enum Color:
+    Red
+    Green
+    Blue
+
+enum HTTPStatus:
+    OK = 200
+    Created          # 201: one more than the member before
+    NotFound = 404
+
+enum Level(str):
+    Debug = "debug"
+    Info = "info"
+```
+
+- The base type is `int` unless the enum names one in parentheses. A base
+  type other than an integer type needs a value on every member.
+- In an `int` enum, the first member is 0 and each member without a value is
+  one more than the member before it.
+- A member is used as `Color.Red`. It is the Go constant `ColorRed` of type
+  `Color`, the usual Go name for such constants, so Go code can use it. This
+  is the one place where the compiler makes a name (docs/plan.md §5.2).
+- The compiler also makes a `String()` method that returns the member name
+  (`"Red"`), and `Color.values()`, a list of all members in order.
+- `switch` works on enums as on any other value. Values that are not members
+  are allowed, as in Go: `Color(7)` is valid.
+
+Lowering:
+
+```go
+type Color int
+
+const (
+	ColorRed Color = 0
+	ColorGreen Color = 1
+	ColorBlue Color = 2
+)
+
+func (c Color) String() string { ... } // "Red", "Green", "Blue", or "Color(7)"
+```
 
 ---
 
