@@ -1,0 +1,21 @@
+# Package store is a Gim package with a Go file (hash.go) in it.
+
+enum Kind:
+    Book
+    Tool
+
+struct Item:
+    Name: str
+    Kind: Kind
+
+struct Store:
+    items: list[Item]
+
+func New() -> ref Store:
+    return ref Store()
+
+func (s: ref Store) Add(it: Item):
+    s.items = append(s.items, it)
+
+func (s: ref Store) Items() -> list[Item]:
+    return s.items

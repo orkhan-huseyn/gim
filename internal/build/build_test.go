@@ -2,6 +2,7 @@ package build
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -90,5 +91,46 @@ func TestSourceDirStaysClean(t *testing.T) {
 	entries, _ := os.ReadDir(filepath.Dir(path))
 	if len(entries) != 1 {
 		t.Errorf("source directory has %d entries, want only hello.gim", len(entries))
+	}
+}
+
+// TestModule builds a module with two Gim packages, a Go file in a Gim
+// package and a plain Go package.
+func TestModule(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs the Go toolchain")
+	}
+	before, _ := os.ReadFile("testdata/app/gim.mod")
+	var out, errOut bytes.Buffer
+	code, err := Run([]string{"testdata/app/main.gim"}, nil, nil, &out, &errOut)
+	if err != nil || code != 0 {
+		t.Fatalf("code %d, err %v, stderr:\n%s", code, err, errOut.String())
+	}
+	if want := "gim Book 347\ngo Tool 304\n1 42\n"; out.String() != want {
+		t.Errorf("stdout:\n%s\nwant:\n%s", out.String(), want)
+	}
+	if after, _ := os.ReadFile("testdata/app/gim.mod"); !bytes.Equal(before, after) {
+		t.Errorf("gim.mod changed:\n%s", after)
+	}
+	if _, err := os.Stat("testdata/app/gim.sum"); err == nil {
+		t.Error("gim.sum was written for a module without requirements")
+	}
+}
+
+func TestModuleImportCycle(t *testing.T) {
+	dir := t.TempDir()
+	for name, src := range map[string]string{
+		"gim.mod":  "module m\n",
+		"a/a.gim":  "import \"m/b\" as b\n\nfunc A():\n    b.B()\n",
+		"b/b.gim":  "import \"m/a\" as a\n\nfunc B():\n    a.A()\n",
+		"main.gim": "import \"m/a\" as a\n\nfunc main():\n    a.A()\n",
+	} {
+		p := filepath.Join(dir, name)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, []byte(src), 0o644)
+	}
+	err := Build([]string{filepath.Join(dir, "main.gim")}, filepath.Join(dir, "out"), io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "m/a -> m/b -> m/a") {
+		t.Errorf("error = %v, want an import cycle", err)
 	}
 }

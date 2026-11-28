@@ -1,0 +1,11 @@
+import fmt
+import "example.com/app/store" as store
+import "example.com/app/util" as util
+
+func main():
+    s := store.New()
+    s.Add(store.Item(Name="gim", Kind=store.Kind.Book))
+    s.Add(store.Item(Name="go", Kind=store.Kind.Tool))
+    for it in s.Items():
+        fmt.Println(it.Name, it.Kind, store.Hash(it.Name))
+    print(len([store.Item(Name="x")]), util.Double(21))

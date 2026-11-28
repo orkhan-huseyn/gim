@@ -15,8 +15,11 @@ import (
 const usage = `Usage: gim <command> [arguments]
 
 Commands:
-  build   compile Gim files to a binary: gim build [files.gim]
-  run     compile and run a program:     gim run [files.gim] [program args]
+  build   compile a program to a binary:  gim build [files.gim | dir]
+  run     compile and run a program:      gim run [files.gim | dir] [program args]
+
+In a directory tree with a gim.mod, gim builds the package of the directory
+as part of the module, and Gim packages can import each other.
   test    run Gim package tests
   fmt     format Gim source files
 `
@@ -42,6 +45,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		if args[0] == "build" {
 			out := strings.TrimSuffix(filepath.Base(files[0]), ".gim")
+			if abs, err := filepath.Abs(filepath.Dir(files[0])); err == nil && fromDir(args[1:]) {
+				out = filepath.Base(abs)
+			}
 			if runtime.GOOS == "windows" {
 				out += ".exe"
 			}
@@ -66,15 +72,31 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 // splitFiles returns the leading .gim arguments, or the .gim files of the
-// current directory when there are none, and the remaining arguments.
+// directory named by the first argument, or of the current directory, and
+// the remaining arguments.
 func splitFiles(args []string) (files, rest []string) {
 	n := 0
 	for n < len(args) && strings.HasSuffix(args[n], ".gim") {
 		n++
 	}
-	if n == 0 {
-		files, _ = filepath.Glob("*.gim")
-		return files, args
+	if n > 0 {
+		return args[:n], args[n:]
 	}
-	return args[:n], args[n:]
+	if len(args) > 0 && isDir(args[0]) {
+		files, _ = filepath.Glob(filepath.Join(args[0], "*.gim"))
+		return files, args[1:]
+	}
+	files, _ = filepath.Glob("*.gim")
+	return files, args
+}
+
+// fromDir reports whether the files of args come from a directory, so the
+// binary is named after the directory.
+func fromDir(args []string) bool {
+	return len(args) == 0 || !strings.HasSuffix(args[0], ".gim")
+}
+
+func isDir(p string) bool {
+	fi, err := os.Stat(p)
+	return err == nil && fi.IsDir()
 }
