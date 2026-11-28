@@ -73,7 +73,7 @@ func Prepare(files []string) (cache string, goFiles []string, err error) {
 			return "", nil, err
 		}
 	}
-	goSrcs, err := lower.Package(trees, abs)
+	goSrcs, err := lower.Package(trees, abs, lower.Config{})
 	var lexErr *lexer.Error
 	if errors.As(err, &lexErr) {
 		for i := range abs {

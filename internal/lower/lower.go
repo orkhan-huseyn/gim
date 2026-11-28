@@ -8,7 +8,6 @@ import (
 	"fmt"
 	goast "go/ast"
 	"go/format"
-	"go/importer"
 	"go/token"
 	"go/types"
 	"path"
@@ -50,13 +49,14 @@ type lowerer struct {
 // needs: struct names tell struct literals from calls, and enums resolve
 // Color.Red.
 type pkgDecls struct {
+	name     string // package name
 	structs  map[string]bool
 	enums    map[string]*ast.EnumDecl
 	importer types.Importer // finds enum members of Go packages
 }
 
-func packageDecls(files ...*ast.File) *pkgDecls {
-	p := &pkgDecls{structs: map[string]bool{}, enums: map[string]*ast.EnumDecl{}, importer: importer.Default()}
+func packageDecls(cfg Config, files ...*ast.File) *pkgDecls {
+	p := &pkgDecls{name: cfg.Name, structs: map[string]bool{}, enums: map[string]*ast.EnumDecl{}, importer: cfg.Importer}
 	for _, f := range files {
 		for _, d := range f.Decls {
 			switch d := d.(type) {
@@ -70,7 +70,7 @@ func packageDecls(files ...*ast.File) *pkgDecls {
 	return p
 }
 
-// file is pass 1: it lowers f to Go source of package main, with placeholder
+// file is pass 1: it lowers f to Go source, with placeholder
 // calls where pass 2 needs types (see typed.go). name is the .gim path written
 // in errors and //line comments.
 func file(f *ast.File, name string, pkg *pkgDecls) (src []byte, err error) {
@@ -95,8 +95,7 @@ func file(f *ast.File, name string, pkg *pkgDecls) (src []byte, err error) {
 		}
 		decls = append(decls, l.decl(d))
 	}
-	// shortcut: every file is package main until package names are decided (docs/grammar.md §8).
-	gf := &goast.File{Name: id("main")}
+	gf := &goast.File{Name: id(l.name)}
 	if len(l.imports) > 0 {
 		gf.Decls = append(gf.Decls, &goast.GenDecl{Tok: token.IMPORT, Specs: l.imports})
 	}

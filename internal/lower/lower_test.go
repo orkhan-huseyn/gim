@@ -18,7 +18,7 @@ func lowerSrc(name string, src []byte) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	out, err := Package([]*ast.File{f}, []string{name})
+	out, err := Package([]*ast.File{f}, []string{name}, Config{})
 	if err != nil {
 		return "", err
 	}

@@ -19,8 +19,7 @@ import (
 // placeholders declares the functions that pass 1 calls where it needs type
 // information. The file exists only for the type check; pass 2 replaces every
 // call. Each function returns its argument, so its argument gets a type.
-const placeholders = `package main
-
+const placeholders = `
 func __gim_iter[T any](x T) T { return x }
 func __gim_list[T any](xs ...T) []T { return xs }
 func __gim_dict[K comparable, V any](k []K, v []V) map[K]V { return nil }
@@ -42,10 +41,28 @@ func placeholderArg(x goast.Expr, name string) (goast.Expr, bool) {
 	return c.Args[0], true
 }
 
-// Package lowers the files of one package to Go source: pass 1, a type check with go/types, then pass 2. names are the .gim paths
-// written in errors and //line comments.
-func Package(files []*ast.File, names []string) ([][]byte, error) {
-	decls := packageDecls(files...)
+// Config describes the package that Package lowers. The zero Config is a
+// package main that imports only the standard library.
+type Config struct {
+	Name     string         // package name; "" is main
+	Path     string         // import path; "" is the name
+	Importer types.Importer // finds imported packages; nil is importer.Default()
+}
+
+// Package lowers the files of one package to Go source: pass 1, a type check
+// with go/types, then pass 2. names are the .gim paths written in errors and
+// //line comments.
+func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
+	if cfg.Name == "" {
+		cfg.Name = "main"
+	}
+	if cfg.Path == "" {
+		cfg.Path = cfg.Name
+	}
+	if cfg.Importer == nil {
+		cfg.Importer = importer.Default()
+	}
+	decls := packageDecls(cfg, files...)
 	fset := token.NewFileSet()
 	var gofiles []*goast.File
 	for i, f := range files {
@@ -59,15 +76,15 @@ func Package(files []*ast.File, names []string) ([][]byte, error) {
 		}
 		gofiles = append(gofiles, gf)
 	}
-	ph, err := parser.ParseFile(fset, "gim_placeholders.go", placeholders, 0)
+	ph, err := parser.ParseFile(fset, "gim_placeholders.go", "package "+cfg.Name+"\n"+placeholders, 0)
 	if err != nil {
 		panic(err)
 	}
 	info := &types.Info{Types: map[goast.Expr]types.TypeAndValue{}}
 	// Errors are ignored here: pass 1 output can be wrong where pass 2 has not
 	// filled in the types yet, and go build reports the real errors later.
-	conf := types.Config{Importer: importer.Default(), Error: func(error) {}}
-	pkg, _ := conf.Check("main", fset, append(gofiles, ph), info)
+	conf := types.Config{Importer: cfg.Importer, Error: func(error) {}}
+	pkg, _ := conf.Check(cfg.Path, fset, append(gofiles, ph), info)
 
 	out := make([][]byte, len(gofiles))
 	for i, gf := range gofiles {
