@@ -49,21 +49,28 @@ type lowerer struct {
 // needs: struct names tell struct literals from calls, and enums resolve
 // Color.Red.
 type pkgDecls struct {
-	name     string // package name
+	name     string          // package name
+	types    map[string]bool // all declared type names
 	structs  map[string]bool
 	enums    map[string]*ast.EnumDecl
 	importer types.Importer // finds enum members of Go packages
 }
 
 func packageDecls(cfg Config, files ...*ast.File) *pkgDecls {
-	p := &pkgDecls{name: cfg.Name, structs: map[string]bool{}, enums: map[string]*ast.EnumDecl{}, importer: cfg.Importer}
+	p := &pkgDecls{name: cfg.Name, types: map[string]bool{}, structs: map[string]bool{}, enums: map[string]*ast.EnumDecl{}, importer: cfg.Importer}
 	for _, f := range files {
 		for _, d := range f.Decls {
 			switch d := d.(type) {
 			case *ast.StructDecl:
 				p.structs[d.Name.Name] = true
+				p.types[d.Name.Name] = true
 			case *ast.EnumDecl:
 				p.enums[d.Name.Name] = d
+				p.types[d.Name.Name] = true
+			case *ast.TypeDecl:
+				p.types[d.Name.Name] = true
+			case *ast.InterfaceDecl:
+				p.types[d.Name.Name] = true
 			}
 		}
 	}
@@ -210,6 +217,18 @@ func (l *lowerer) typeDecl(d *ast.TypeDecl) *goast.GenDecl {
 	return &goast.GenDecl{Tok: token.TYPE, Specs: []goast.Spec{spec}}
 }
 
+// isEmpty reports whether x is the built-in type Empty, Go's struct{}. A
+// package can declare its own Empty.
+func (l *lowerer) isEmpty(x ast.Expr) bool {
+	e, ok := x.(*ast.Ident)
+	return ok && e.Name == "Empty" && !l.types["Empty"]
+}
+
+func emptyStruct() goast.Expr {
+	// Brace positions on one line make the printer write struct{}.
+	return &goast.StructType{Fields: &goast.FieldList{Opening: 1, Closing: 1}}
+}
+
 // chanDirs are the channel types: Channel[T] is chan T, SendChannel[T] is
 // chan<- T and ReceiveChannel[T] is <-chan T.
 var chanDirs = map[string]goast.ChanDir{
@@ -291,6 +310,9 @@ func (l *lowerer) typ(t ast.Expr) goast.Expr {
 	case *ast.Ident:
 		if t.Name == "str" {
 			return id("string")
+		}
+		if l.isEmpty(t) {
+			return emptyStruct()
 		}
 		return id(t.Name)
 	case *ast.SelectorExpr:

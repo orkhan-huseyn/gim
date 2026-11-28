@@ -220,6 +220,9 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		if x.Name == "str" {
 			return id("string") // a conversion: str(x)
 		}
+		if l.isEmpty(x) {
+			return emptyStruct() // a type used as a value
+		}
 		return id(x.Name)
 	case *ast.BasicLit:
 		switch x.Kind {
@@ -326,6 +329,12 @@ func (l *lowerer) structLit(c *ast.CallExpr) goast.Expr {
 }
 
 func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
+	if l.isEmpty(c.Fun) {
+		if len(c.Args) > 0 {
+			l.errorf(c, "Empty() takes no arguments")
+		}
+		return &goast.CompositeLit{Type: emptyStruct()} // struct{}{}
+	}
 	// pkg.T.values() of a Go type is a list literal, not a call.
 	if sel, ok := c.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "values" && len(c.Args) == 0 {
 		if lit, ok := l.enumMember(sel).(*goast.CompositeLit); ok {

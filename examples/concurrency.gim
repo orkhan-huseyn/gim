@@ -64,6 +64,13 @@ func main():
         case <-time.After(time.Second):
             print("timed out")
 
+    # A Channel[Empty] carries no data, only the signal.
+    stop := make(Channel[Empty])
+    go func():
+        stop <- Empty()
+    <-stop
+    print("stopped")
+
     # v, ok tells a value from a closed channel.
     ch := make(Channel[int], 1)
     ch <- 7

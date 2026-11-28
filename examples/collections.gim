@@ -30,6 +30,12 @@ func main():
     print(list[float64]([1, 2]), array[int, 3]([1, 2, 3]))
     print(list[byte]("hi"))
 
+    # A set: dict keys with Empty values, Go's map[string]struct{}.
+    seen := dict[str, Empty]()
+    for w in ["a", "b", "a"]:
+        seen[w] = Empty()
+    print(len(seen))
+
     points := [ref Point(1, 2), nil]
     print(deref points[0], points[1] is nil)
     print([time.Second, 2 * time.Minute])

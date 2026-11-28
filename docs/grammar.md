@@ -336,6 +336,10 @@ ParamType = [ "*" ] Type .
 - `list[T]`, `dict[K, V]` and `array[T, N]` are type names with type
   arguments. The `N` of `array` is a constant expression.
 - `str`, `int`, `float64` and the other basic types are identifiers.
+- `Empty` is the empty struct, Go's `struct{}`, and `Empty()` is its value
+  `struct{}{}`: `make(Channel[Empty])`, `dict[str, Empty]()`. A package can
+  declare its own type named `Empty`. Gim has no other inline struct types:
+  a struct with fields is declared with a name.
 - Any other type name with type arguments is a generic type: `Stack[int]`,
   `Pair[str, int]`. `Stack[int]()` and `Pair[str, int](Key="a")` are struct
   literals, and `Max[float64](1, 2)` calls a generic function with explicit
