@@ -22,8 +22,8 @@ func (c: ref Counter) Handle(w: http.ResponseWriter, r: ref http.Request):
     fmt.Fprintln(w, "hits:", c.n)
 
 struct Info:
-    Name: str @tag('json:"name"')
-    Routes: list[str] @tag('json:"routes"')
+    Name: str @tag(json="name")
+    Routes: list[str] @tag(json="routes")
 
 func hello(w: http.ResponseWriter, r: ref http.Request):
     fmt.Fprintf(w, "Hello, %s!\n", r.PathValue("name"))

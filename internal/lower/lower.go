@@ -13,6 +13,7 @@ import (
 	"path"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/orkhan-huseyn/gim/internal/ast"
 	"github.com/orkhan-huseyn/gim/internal/lexer"
@@ -179,8 +180,13 @@ func (l *lowerer) decl(d ast.Decl) goast.Decl {
 		}
 		for _, f := range d.Fields {
 			fld := &goast.Field{Names: []*goast.Ident{id(f.Name.Name)}, Type: l.typ(f.Type)}
-			if f.Tag != "" {
-				fld.Tag = &goast.BasicLit{Kind: token.STRING, Value: strconv.Quote(l.str(f, f.Tag))}
+			if len(f.Tags) > 0 {
+				tag := l.goTag(f.Tags)
+				lit := "`" + tag + "`" // Go's usual spelling
+				if strings.Contains(tag, "`") {
+					lit = strconv.Quote(tag)
+				}
+				fld.Tag = &goast.BasicLit{Kind: token.STRING, Value: lit}
 			}
 			st.Fields.List = append(st.Fields.List, fld)
 		}
@@ -314,6 +320,9 @@ func (l *lowerer) typ(t ast.Expr) goast.Expr {
 		if t.Name == "str" {
 			return id("string")
 		}
+		if t.Name == "char" {
+			return id("rune")
+		}
 		if l.isEmpty(t) {
 			return emptyStruct()
 		}
@@ -371,6 +380,16 @@ func (l *lowerer) typ(t ast.Expr) goast.Expr {
 	}
 	l.errorf(t, "this type is not supported yet")
 	return nil
+}
+
+// goTag writes tags in Go's format: json="id", db="x" is `json:"id" db:"x"`.
+func (l *lowerer) goTag(tags []*ast.KeywordArg) string {
+	parts := make([]string, len(tags))
+	for i, tag := range tags {
+		value := tag.Value.(*ast.BasicLit)
+		parts[i] = tag.Name.Name + ":" + strconv.Quote(l.str(value, value.Value))
+	}
+	return strings.Join(parts, " ")
 }
 
 // str returns the value of a Gim string literal, or reports an error at n.

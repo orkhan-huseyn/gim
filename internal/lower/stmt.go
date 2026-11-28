@@ -224,6 +224,9 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		if x.Name == "str" {
 			return id("string") // a conversion: str(x)
 		}
+		if x.Name == "char" {
+			return id("rune") // a conversion: char(x)
+		}
 		if l.isEmpty(x) {
 			return emptyStruct() // a type used as a value
 		}
@@ -234,6 +237,8 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 			return &goast.BasicLit{Kind: token.INT, Value: x.Value}
 		case lexer.Float:
 			return &goast.BasicLit{Kind: token.FLOAT, Value: x.Value}
+		case lexer.Char:
+			return &goast.BasicLit{Kind: token.CHAR, Value: x.Value} // Go's rune syntax
 		case lexer.String:
 			return &goast.BasicLit{Kind: token.STRING, Value: strconv.Quote(l.str(x, x.Value))}
 		}

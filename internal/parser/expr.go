@@ -132,7 +132,7 @@ func (p *parser) operand() ast.Expr {
 	switch {
 	case t.Kind == lexer.Ident:
 		return p.ident()
-	case t.Kind == lexer.Int || t.Kind == lexer.Float || t.Kind == lexer.String || t.Kind == lexer.FString:
+	case t.Kind == lexer.Int || t.Kind == lexer.Float || t.Kind == lexer.String || t.Kind == lexer.FString || t.Kind == lexer.Char:
 		p.next()
 		return &ast.BasicLit{Pos: pos(t), Kind: t.Kind, Value: t.Text}
 	case isOp(t, "true") || isOp(t, "false") || isOp(t, "nil"):

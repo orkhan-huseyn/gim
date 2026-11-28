@@ -10,7 +10,7 @@ func unquote(lit string) (string, error) {
 	raw := strings.HasPrefix(lit, "r")
 	lit = strings.TrimPrefix(lit, "r")
 	q := 1
-	if len(lit) >= 6 && (strings.HasPrefix(lit, `"""`) || strings.HasPrefix(lit, `'''`)) {
+	if len(lit) >= 6 && strings.HasPrefix(lit, `"""`) {
 		q = 3
 	}
 	body := lit[q : len(lit)-q]
@@ -22,11 +22,7 @@ func unquote(lit string) (string, error) {
 	for i := 0; i < len(body); i++ {
 		switch c := body[i]; {
 		case c == '\\' && i+1 < len(body):
-			if body[i+1] == '\'' {
-				b.WriteByte('\'')
-			} else {
-				b.WriteString(body[i : i+2])
-			}
+			b.WriteString(body[i : i+2])
 			i++
 		case c == '"':
 			b.WriteString(`\"`)

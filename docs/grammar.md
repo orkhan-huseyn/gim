@@ -91,7 +91,7 @@ nil
 ```
 
 `enum` declares an enum (§3). Built-in names such as `print`, `len`, `range`,
-`list`, `dict`, `str` and `cap` are identifiers, not keywords.
+`list`, `dict`, `str`, `char` and `cap` are identifiers, not keywords.
 
 ### 1.6 Operators and punctuation
 
@@ -111,14 +111,14 @@ nil
   digits. A decimal integer cannot start with `0` (except `0` itself).
 - **Floats:** Go syntax, including hexadecimal floats. There are no imaginary
   literals in Phase 1.
-- **Strings:** `"..."` and `'...'` are the same. They use Go escape sequences.
-  `r"..."` and `r'...'` are raw strings. Triple-quoted strings (`"""..."""`,
-  `'''...'''`, and the same with `r`) can span lines.
+- **Strings:** `"..."`, with Go escape sequences. `r"..."` is a raw string.
+  Triple-quoted strings (`"""..."""` and `r"""..."""`) can span lines.
+- **Chars:** `'a'`, `'\n'`, `'é'`. A char literal holds one character and has
+  the syntax of a Go rune literal. Its type is `char`, Go's `rune`.
 - **f-strings:** `f"..."` (and the other quote forms). `{Expression}` puts in
   a value. `{Expression:spec}` adds a format spec, for example `{x:.2f}`.
   `{{` and `}}` are literal braces. The lexer tokenizes the expression
-  recursively. The expression cannot contain the quote character of the
-  f-string.
+  recursively. The expression cannot contain `"`.
 
 ---
 
@@ -189,7 +189,8 @@ StructDecl = "struct" identifier [ TypeParams ] [ "(" TypeName { "," TypeName } 
              newline indent FieldDecl { FieldDecl } dedent .
 FieldDecl  = IdentList ":" Type [ Tag ] newline
            | "pass" newline .
-Tag        = "@" identifier "(" string_lit ")" .
+Tag        = "@" "tag" "(" TagPair { "," TagPair } [ "," ] ")" .
+TagPair    = identifier "=" string_lit .
 
 InterfaceDecl = "interface" identifier [ TypeParams ] [ "(" TypeName { "," TypeName } ")" ] ":"
              newline indent MethodSpec { MethodSpec } dedent .
@@ -220,7 +221,9 @@ ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
 - Only the last parameter can be variadic (`*xs: T`). It has its own type.
 - `-> (int, error)` declares multiple results.
 - The names in `struct Dog(Animal):` are embedded fields.
-- The only tag name is `tag`: `Name: str @tag('json:"name"')`.
+- `@tag` takes `key="value"` pairs and writes Go's tag:
+  `Name: str @tag(json="name,omitempty", db="name")` is
+  `` Name string `json:"name,omitempty" db:"name"` ``.
 - An empty struct has one `pass` line.
 - The names in `interface ReadCloser(Reader, Closer):` are embedded
   interfaces. An interface with no methods of its own has one `pass` line.
@@ -344,7 +347,8 @@ ParamType = [ "*" ] Type .
   closed and empty.
 - `list[T]`, `dict[K, V]` and `array[T, N]` are type names with type
   arguments. The `N` of `array` is a constant expression.
-- `str`, `int`, `float64` and the other basic types are identifiers.
+- `str`, `int`, `float64` and the other basic types are identifiers. `str` is
+  Go's `string` and `char` is Go's `rune`; `str(x)` and `char(x)` convert.
 - `Empty` is the empty struct, Go's `struct{}`, and `Empty()` is its value
   `struct{}{}`: `make(Channel[Empty])`, `dict[str, Empty]()`. A package can
   declare its own type named `Empty`. Gim has no other inline struct types:
@@ -414,7 +418,7 @@ ExpressionList = Expression { "," Expression } .
 - `ForTargets` can be `_`. `for i in range(n)`, `for i, v in enumerate(xs)` and
   `for k, v in m.items()` are ordinary `ForStmt`s. Lowering handles them.
 - `for x in xs` gives the elements of a list or array, the keys of a dict, the
-  values of a channel or iterator, and the runes of a string, as Go's `range`
+  values of a channel or iterator, and the chars of a string, as Go's `range`
   does. Lowering finds the type with `go/types`.
 - `switch` without a subject has no tag, as in Go. Each case then
   has one `Expression`, which is a condition (for example `case x > 0:`). `|`
@@ -602,8 +606,7 @@ FuncLit = "func" Signature Block .
 
 ## 8. Open questions
 
-1. **Rune literals.** `'a'` is a string, as in Python. Proposal: `rune("a")`
-   for a rune constant.
+1. **Chars.** Settled: `'a'` is a `char` (Go's `rune`), and strings use `"`.
 2. **Conditional expression.** Python has `a if c else b`. Go has no
    equivalent. Should Phase 1 include it?
 3. **Named results.** Gim has none. Results are only types.

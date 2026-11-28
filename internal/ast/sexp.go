@@ -128,11 +128,11 @@ func Sexp(n any) string {
 	case *StructDecl:
 		fields := []string{generic(n.Name, n.TypeParams), list("", exprs(n.Embeds))}
 		for _, f := range n.Fields {
-			if f.Tag == "" {
-				fields = append(fields, list("field", Sexp(f.Name), Sexp(f.Type)))
-			} else {
-				fields = append(fields, list("field", Sexp(f.Name), Sexp(f.Type), f.Tag))
+			field := []string{Sexp(f.Name), Sexp(f.Type)}
+			for _, tag := range f.Tags {
+				field = append(field, Sexp(tag))
 			}
+			fields = append(fields, list("field", field...))
 		}
 		return list("struct", fields...)
 	case *TypeDecl:

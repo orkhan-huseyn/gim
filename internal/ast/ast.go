@@ -384,12 +384,12 @@ type EnumMember struct {
 	Value Expr
 }
 
-// Field is a struct field. Tag is the source text of the tag string, or "".
+// Field is a struct field. Tags are the key="value" pairs of @tag(...).
 type Field struct {
 	Pos
 	Name *Ident
 	Type Expr
-	Tag  string
+	Tags []*KeywordArg
 }
 
 // Import is "import Path as Alias", or "from Path import Names" when Names

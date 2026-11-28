@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/constant"
 	"go/token"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -25,10 +26,11 @@ const (
 	Float
 	String
 	FString
+	Char
 	Op
 )
 
-var kindNames = [...]string{"EOF", "Newline", "Indent", "Dedent", "Ident", "Keyword", "Int", "Float", "String", "FString", "Op"}
+var kindNames = [...]string{"EOF", "Newline", "Indent", "Dedent", "Ident", "Keyword", "Int", "Float", "String", "FString", "Char", "Op"}
 
 func (k Kind) String() string { return kindNames[k] }
 
@@ -260,7 +262,7 @@ func (l *lexer) scan() Kind {
 			l.pos += size
 		}
 		word := string(l.src[start:l.pos])
-		if l.at('"') || l.at('\'') {
+		if l.at('"') {
 			switch word {
 			case "r":
 				return l.scanString(String, true)
@@ -276,10 +278,34 @@ func (l *lexer) scan() Kind {
 		return Ident
 	case isDigit(c) || c == '.' && l.pos+1 < len(l.src) && isDigit(l.src[l.pos+1]):
 		return l.scanNumber()
-	case c == '"' || c == '\'':
+	case c == '"':
 		return l.scanString(String, false)
+	case c == '\'':
+		return l.scanChar()
 	}
 	return l.scanOp(r)
+}
+
+// scanChar scans a char literal: one character or escape in single quotes,
+// as a Go rune literal.
+func (l *lexer) scanChar() Kind {
+	line, col, start := l.line, l.col(), l.pos
+	l.pos++
+	for !l.at('\'') {
+		if l.pos >= len(l.src) || l.at('\n') {
+			l.errorf(line, col, "unterminated char literal")
+		}
+		if l.at('\\') && l.pos+1 < len(l.src) && l.src[l.pos+1] != '\n' {
+			l.pos++
+		}
+		l.pos++
+	}
+	l.pos++
+	text := string(l.src[start:l.pos])
+	if s, err := strconv.Unquote(text); err != nil || utf8.RuneCountInString(s) != 1 {
+		l.errorf(line, col, "invalid char literal %s; a char holds one character, use \"...\" for a string", text)
+	}
+	return Char
 }
 
 func (l *lexer) scanString(kind Kind, raw bool) Kind {

@@ -56,9 +56,9 @@ func TestTokens(t *testing.T) {
 }
 
 func TestKinds(t *testing.T) {
-	src := `x true 1_000 0x1F 0o17 0b1 0 1.5 1e3 .5 0x1p-2 "s\"q" 's' r"\d" f"{x:.2f}" rf'{y}' '''t''' + ünï`
+	src := `x true 1_000 0x1F 0o17 0b1 0 1.5 1e3 .5 0x1p-2 "s\"q" 's' '\n' 'é' r"\d" f"{x:.2f}" rf"{y}" """t""" + ünï`
 	want := []Kind{Ident, Keyword, Int, Int, Int, Int, Int, Float, Float, Float, Float,
-		String, String, String, FString, FString, String, Op, Ident, Newline, EOF}
+		String, Char, Char, Char, String, FString, FString, String, Op, Ident, Newline, EOF}
 	toks, err := Lex("t.gim", []byte(src))
 	if err != nil {
 		t.Fatal(err)
@@ -118,7 +118,10 @@ func TestErrors(t *testing.T) {
 		{"f(]\n", "t.gim:1:3: unexpected ]"},
 		{"a)\n", "t.gim:1:2: unexpected )"},
 		{"\"abc\n", "t.gim:1:1: unterminated string"},
-		{"'''abc\n", "t.gim:1:1: unterminated string"},
+		{"\"\"\"abc\n", "t.gim:1:1: unterminated string"},
+		{"'ab'\n", "t.gim:1:1: invalid char literal 'ab'"},
+		{"''\n", "t.gim:1:1: invalid char literal ''"},
+		{"'a\n", "t.gim:1:1: unterminated char literal"},
 		{"0755\n", "t.gim:1:1: invalid number \"0755\": use 0o for octal"},
 		{"1.2.3\n", "t.gim:1:1: invalid number"},
 		{"1i\n", "t.gim:1:1: invalid number"},

@@ -1,0 +1,17 @@
+# 'a' is a char (Go's rune); strings use double quotes. @tag takes key="value".
+struct User:
+    Name: str @tag(json="name,omitempty", db="name")
+
+func isVowel(c: char) -> bool:
+    switch c:
+        case 'a' | 'e' | 'i' | 'o' | 'u':
+            return true
+    return false
+
+func main():
+    n := 0
+    for c in "gim language":
+        if isVowel(c):
+            n += 1
+    print(n, char(65), '\n' == 10)
+    print(User(Name="Ada"))

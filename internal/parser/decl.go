@@ -246,26 +246,47 @@ func (p *parser) structDecl() ast.Decl {
 		}
 		names := p.identList()
 		p.expect(":")
-		typ, tag := p.typ(), ""
+		typ := p.typ()
+		var tags []*ast.KeywordArg
 		if p.is("@") {
-			at := p.next()
-			if name := p.ident(); name.Name != "tag" {
-				p.errorf(at, "unknown field decorator @%s; only @tag is allowed", name.Name)
-			}
-			p.expect("(")
-			if p.tok().Kind != lexer.String {
-				p.errorf(p.tok(), "expected tag string, found %s", describe(p.tok()))
-			}
-			tag = p.next().Text
-			p.expect(")")
+			tags = p.fieldTags()
 		}
 		p.expectNewline()
 		// X, Y: float64 gives one Field per name, all with the same type.
 		for _, name := range names {
-			d.Fields = append(d.Fields, &ast.Field{Pos: name.Pos, Name: name, Type: typ, Tag: tag})
+			d.Fields = append(d.Fields, &ast.Field{Pos: name.Pos, Name: name, Type: typ, Tags: tags})
 		}
 	}
 	return d
+}
+
+// fieldTags parses @tag(key="value", ...), Go's `key:"value" ...`.
+func (p *parser) fieldTags() []*ast.KeywordArg {
+	at := p.next()
+	if name := p.ident(); name.Name != "tag" {
+		p.errorf(at, "unknown field decorator @%s; only @tag is allowed", name.Name)
+	}
+	p.expect("(")
+	var tags []*ast.KeywordArg
+	for {
+		if p.tok().Kind == lexer.String {
+			p.errorf(p.tok(), `write tags as key="value", for example @tag(json="name")`)
+		}
+		tag := &ast.KeywordArg{Pos: p.pos(), Name: p.ident()}
+		p.expect("=")
+		t := p.tok()
+		if t.Kind != lexer.String {
+			p.errorf(t, "expected tag string, found %s", describe(t))
+		}
+		p.next()
+		tag.Value = &ast.BasicLit{Pos: pos(t), Kind: t.Kind, Value: t.Text}
+		tags = append(tags, tag)
+		if !p.got(",") || p.is(")") {
+			break
+		}
+	}
+	p.expect(")")
+	return tags
 }
 
 // identList parses identifier { "," identifier }.
