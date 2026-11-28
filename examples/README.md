@@ -22,6 +22,7 @@ with `PORT=8080 gim run examples/server.gim`.
 | `errors.gim` | errors as values, multiple results, `is not nil` |
 | `server.gim` | an HTTP server: routes, JSON with struct tags, a mutex |
 | `shapes.gim` | interfaces, embedding, `type` declarations, `sort.Interface` |
+| `typeswitch.gim` | type switches, `as` and `as?` |
 | `structs.gim` | structs, methods, `ref` and `deref`, `String()` |
 | `collections.gim` | lists, dicts and arrays, typed literals |
 | `linkedlist.gim` | `ref` pointers, `nil`, pointer receivers |

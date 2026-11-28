@@ -260,6 +260,8 @@ ExpressionList = Expression { "," Expression } .
   does not separate values there.
 - In `case`, `|` separates values. A case value is parsed at the `BitXor`
   level, so a bitwise or needs parentheses: `case (a | b):`.
+- `switch type(x) as v:` is a type switch, `switch v := x.(type)` in Go. The
+  case values are types or `nil`, separated by `|`. `as v` can be left out.
 - A label can only be on a loop or a `switch`. `goto` comes in Phase 2.
 - There are no one-line blocks. `if x: return` is an error. The block always
   starts on a new line.
@@ -285,8 +287,9 @@ parentheses where Go has a different order.
 | 9 | `<<` `>>` | left |
 | 10 | `+` `-` | left |
 | 11 | `*` `/` `//` `%` | left |
-| 12 | `-` `+` `^` `ref` `deref` (unary) | — |
-| 13 | `.x` `[i]` `(args)` | left |
+| 12 | `as` `as?` | left |
+| 13 | `-` `+` `^` `ref` `deref` (unary) | — |
+| 14 | `.x` `[i]` `(args)` | left |
 
 Comparisons do not chain. `a < b < c` is a syntax error, because Python and Go
 give it different meanings.
@@ -306,7 +309,8 @@ BitXor     = BitAnd { "^" BitAnd } .
 BitAnd     = Shift { ( "&" | "&^" ) Shift } .
 Shift      = Sum { ( "<<" | ">>" ) Sum } .
 Sum        = Term { ( "+" | "-" ) Term } .
-Term       = Unary { ( "*" | "/" | "//" | "%" ) Unary } .
+Term       = AsExpr { ( "*" | "/" | "//" | "%" ) AsExpr } .
+AsExpr     = Unary { ( "as" | "as?" ) Type } .
 Unary      = ( "-" | "+" | "^" | "ref" | "deref" ) Unary | Primary .
 
 Primary    = Operand { Selector | Index | Call } .
@@ -323,6 +327,10 @@ Literal    = int_lit | float_lit | string_lit | fstring_lit
            | "true" | "false" | "nil" .
 ```
 
+- `x as T` is the Go type assertion `x.(T)`. It panics if `x` does not hold a
+  `T`. `as` binds tighter than `*`, so `x as int + 1` is `(x as int) + 1`.
+- `v, ok := x as? T` is `v, ok := x.(T)`. `as?` is valid only as the one value
+  of an assignment with two targets. `as?` is one token: no space before `?`.
 - `is` and `is not` compare with `nil` only. A later check verifies this.
 - `NamedExpr` is valid only in the condition of `if`, `elif`, `while` and
   `switch`. It becomes the Go init statement: `if (v := f()) > 0:` becomes

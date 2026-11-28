@@ -1,0 +1,46 @@
+# Type switches and type assertions.
+
+import fmt
+import strconv
+
+interface Shape:
+    func Area() -> float64
+
+struct Square:
+    Side: float64
+
+func (s: Square) Area() -> float64:
+    return s.Side * s.Side
+
+func describe(v: any) -> str:
+    switch type(v) as x:
+        case nil:
+            return "nothing"
+        case int | int64:
+            return fmt.Sprintf("an integer: %v", x)
+        case str:
+            return "a string of length " + strconv.Itoa(len(x))
+        case Shape:
+            return fmt.Sprintf("a shape with area %.1f", x.Area())
+        case error:
+            return "an error: " + x.Error()
+        default:
+            return fmt.Sprintf("a %T", x)
+
+func main():
+    values := list[any]([nil, 42, "gim", Square(3), fmt.Errorf("oops"), 2.5])
+    for v in values:
+        print(describe(v))
+
+    # as? checks the type and reports whether it matched.
+    var s: Shape = Square(2)
+    sq, ok := s as? Square
+    print(sq.Side, ok)
+
+    _, err := strconv.Atoi("x")
+    numErr, ok := err as? ref strconv.NumError
+    if ok:
+        print("bad number:", numErr.Num)
+
+    # as panics if the type does not match.
+    print((s as Square).Side * 10)

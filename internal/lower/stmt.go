@@ -26,6 +26,10 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 	case *ast.ExprStmt:
 		return []goast.Stmt{&goast.ExprStmt{X: l.expr(s.X)}}
 	case *ast.AssignStmt:
+		if a, ok := s.Rhs[0].(*ast.TypeAssertExpr); ok && a.OK && len(s.Lhs) == 2 && len(s.Rhs) == 1 {
+			rhs := &goast.TypeAssertExpr{X: paren(l.expr(a.X)), Type: l.typ(a.Type)}
+			return []goast.Stmt{&goast.AssignStmt{Lhs: l.exprs(s.Lhs), Tok: goTokens[s.Op], Rhs: []goast.Expr{rhs}}}
+		}
 		return []goast.Stmt{&goast.AssignStmt{Lhs: l.exprs(s.Lhs), Tok: goTokens[s.Op], Rhs: l.exprs(s.Rhs)}}
 	case *ast.ReturnStmt:
 		return []goast.Stmt{&goast.ReturnStmt{Results: l.exprs(s.Results)}}
@@ -47,6 +51,9 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 	case *ast.ForStmt:
 		return []goast.Stmt{l.forStmt(s)}
 	case *ast.SwitchStmt:
+		if s.TypeSwitch {
+			return []goast.Stmt{l.typeSwitch(s)}
+		}
 		sw := &goast.SwitchStmt{Body: &goast.BlockStmt{}}
 		if s.Subject != nil {
 			sw.Tag = l.expr(s.Subject)
@@ -64,6 +71,23 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 	}
 	l.errorf(s, "%s is not supported yet", nodeName(s))
 	return nil
+}
+
+// typeSwitch lowers switch type(x) as v to switch v := x.(type).
+func (l *lowerer) typeSwitch(s *ast.SwitchStmt) goast.Stmt {
+	var assign goast.Stmt = &goast.ExprStmt{X: &goast.TypeAssertExpr{X: paren(l.expr(s.Subject))}}
+	if s.Bind != nil {
+		assign = &goast.AssignStmt{Lhs: []goast.Expr{id(s.Bind.Name)}, Tok: token.DEFINE, Rhs: []goast.Expr{assign.(*goast.ExprStmt).X}}
+	}
+	sw := &goast.TypeSwitchStmt{Assign: assign, Body: &goast.BlockStmt{}}
+	for _, c := range s.Cases {
+		var types []goast.Expr
+		for _, v := range c.Values {
+			types = append(types, l.typ(v))
+		}
+		sw.Body.List = append(sw.Body.List, &goast.CaseClause{List: types, Body: l.block(c.Body).List})
+	}
+	return sw
 }
 
 // ifStmt lowers if/elif/else. An elif becomes else if.
@@ -179,6 +203,11 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		return s
 	case *ast.CallExpr:
 		return l.call(x)
+	case *ast.TypeAssertExpr:
+		if x.OK {
+			l.errorf(x, "as? needs two targets: v, ok := x as? T")
+		}
+		return &goast.TypeAssertExpr{X: paren(l.expr(x.X)), Type: l.typ(x.Type)}
 	case *ast.FuncLit:
 		return &goast.FuncLit{Type: l.funcType(x.Sig), Body: l.block(x.Body)}
 	case *ast.ListLit:

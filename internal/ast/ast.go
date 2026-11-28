@@ -105,6 +105,13 @@ type (
 		Value Expr
 	}
 
+	// TypeAssertExpr is X as Type, or X as? Type when OK is true.
+	TypeAssertExpr struct {
+		Pos
+		X, Type Expr
+		OK      bool
+	}
+
 	// StarExpr is *X: a spread argument, or a variadic parameter type.
 	StarExpr struct {
 		Pos
@@ -240,11 +247,14 @@ type (
 	}
 
 	// SwitchStmt is switch Subject. Subject is nil for a switch without a
-	// subject.
+	// subject. In a type switch, switch type(Subject) as Bind, the case
+	// values are types and Bind can be nil.
 	SwitchStmt struct {
 		Pos
-		Subject Expr
-		Cases   []*CaseClause
+		Subject    Expr
+		TypeSwitch bool
+		Bind       *Ident
+		Cases      []*CaseClause
 	}
 
 	// LabeledStmt is Label: Stmt.
@@ -344,24 +354,25 @@ type File struct {
 	Decls   []Decl
 }
 
-func (*Ident) exprNode()        {}
-func (*BasicLit) exprNode()     {}
-func (*UnaryExpr) exprNode()    {}
-func (*BinaryExpr) exprNode()   {}
-func (*NamedExpr) exprNode()    {}
-func (*SelectorExpr) exprNode() {}
-func (*IndexExpr) exprNode()    {}
-func (*SliceExpr) exprNode()    {}
-func (*CallExpr) exprNode()     {}
-func (*KeywordArg) exprNode()   {}
-func (*StarExpr) exprNode()     {}
-func (*ListLit) exprNode()      {}
-func (*DictLit) exprNode()      {}
-func (*ListComp) exprNode()     {}
-func (*DictComp) exprNode()     {}
-func (*Lambda) exprNode()       {}
-func (*FuncLit) exprNode()      {}
-func (*FuncType) exprNode()     {}
+func (*Ident) exprNode()          {}
+func (*BasicLit) exprNode()       {}
+func (*UnaryExpr) exprNode()      {}
+func (*BinaryExpr) exprNode()     {}
+func (*NamedExpr) exprNode()      {}
+func (*SelectorExpr) exprNode()   {}
+func (*IndexExpr) exprNode()      {}
+func (*SliceExpr) exprNode()      {}
+func (*CallExpr) exprNode()       {}
+func (*KeywordArg) exprNode()     {}
+func (*StarExpr) exprNode()       {}
+func (*TypeAssertExpr) exprNode() {}
+func (*ListLit) exprNode()        {}
+func (*DictLit) exprNode()        {}
+func (*ListComp) exprNode()       {}
+func (*DictComp) exprNode()       {}
+func (*Lambda) exprNode()         {}
+func (*FuncLit) exprNode()        {}
+func (*FuncType) exprNode()       {}
 
 func (*ExprStmt) stmtNode()    {}
 func (*AssignStmt) stmtNode()  {}

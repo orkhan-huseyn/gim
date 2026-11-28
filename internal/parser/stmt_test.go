@@ -59,6 +59,10 @@ func TestStmt(t *testing.T) {
 			"(label outer (for (x) xs (block (for (y) ys (block (continue outer))) (break))))"},
 		{"switch x:\n    case 1 | 2:\n        a\n    default:\n        b",
 			"(switch x (case (1 2) (block a)) (default (block b)))"},
+		{"switch type(x) as v:\n    case int | str:\n        a\n    case nil:\n        b\n    default:\n        c",
+			"(typeswitch v x (case (int str) (block a)) (case (nil) (block b)) (default (block c)))"},
+		{"switch type(f()):\n    case ref T:\n        a", "(typeswitch _ (call f) (case ((ref T)) (block a)))"},
+		{"v, ok := x as? T", "(:= (v ok) (as? x T))"},
 		{"switch x:\n    case (a | b):\n        c", "(switch x (case ((| a b)) (block c)))"},
 		{"switch:\n    case x > 0:\n        a", "(switch _ (case ((> x 0)) (block a)))"},
 

@@ -40,7 +40,7 @@ func (p *parser) expr() ast.Expr {
 
 func (p *parser) binary(level int) ast.Expr {
 	if level == len(levels) {
-		return p.unary()
+		return p.typeAssert()
 	}
 	if level == notLevel {
 		if p.is("not") {
@@ -84,6 +84,22 @@ func (p *parser) binOp(level int) string {
 		}
 	}
 	return ""
+}
+
+// typeAssert parses Unary { ( "as" | "as?" ) Type }.
+func (p *parser) typeAssert() ast.Expr {
+	x := p.unary()
+	for p.is("as") {
+		t := p.next()
+		a := &ast.TypeAssertExpr{Pos: pos(t), X: x}
+		if q := p.tok(); isOp(q, "?") && q.Line == t.Line && q.Col == t.Col+2 {
+			p.next()
+			a.OK = true
+		}
+		a.Type = p.typ()
+		x = a
+	}
+	return x
 }
 
 func (p *parser) unary() ast.Expr {

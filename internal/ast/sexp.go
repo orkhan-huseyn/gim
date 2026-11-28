@@ -34,6 +34,11 @@ func Sexp(n any) string {
 		return list("call", Sexp(n.Fun), exprs(n.Args))
 	case *KeywordArg:
 		return list("=", Sexp(n.Name), Sexp(n.Value))
+	case *TypeAssertExpr:
+		if n.OK {
+			return list("as?", Sexp(n.X), Sexp(n.Type))
+		}
+		return list("as", Sexp(n.X), Sexp(n.Type))
 	case *StarExpr:
 		return list("*", Sexp(n.X))
 	case *ListLit:
@@ -85,6 +90,9 @@ func Sexp(n any) string {
 			} else {
 				cs = append(cs, list("case", list("", exprs(c.Values)), block(c.Body)))
 			}
+		}
+		if n.TypeSwitch {
+			return list("typeswitch", Sexp(n.Bind), Sexp(n.Subject), strings.Join(cs, " "))
 		}
 		return list("switch", Sexp(n.Subject), strings.Join(cs, " "))
 	case *LabeledStmt:

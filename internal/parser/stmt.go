@@ -157,6 +157,16 @@ func (p *parser) switchStmt() ast.Stmt {
 	if !p.is(":") {
 		s.Subject = p.expr()
 	}
+	// switch type(x) as v is parsed as the type assertion type(x) as v.
+	subject := s.Subject
+	if a, ok := subject.(*ast.TypeAssertExpr); ok && !a.OK {
+		if bind, ok := a.Type.(*ast.Ident); ok && isTypeCall(a.X) {
+			subject, s.Bind = a.X, bind
+		}
+	}
+	if isTypeCall(subject) {
+		s.TypeSwitch, s.Subject = true, subject.(*ast.CallExpr).Args[0]
+	}
 	p.openBlock()
 	for !p.got(lexer.Dedent) {
 		if p.is("default") {
@@ -167,6 +177,11 @@ func (p *parser) switchStmt() ast.Stmt {
 		switch t := p.tok(); {
 		case t.Kind == lexer.Ident && t.Text == "_" && isOp(p.peek(1), ":"):
 			p.errorf(t, "use default instead of case _")
+		case s.TypeSwitch:
+			c.Values = []ast.Expr{p.caseType()}
+			for p.got("|") {
+				c.Values = append(c.Values, p.caseType())
+			}
 		case s.Subject == nil:
 			c.Values = []ast.Expr{p.expr()}
 		default:
@@ -180,6 +195,26 @@ func (p *parser) switchStmt() ast.Stmt {
 		s.Cases = append(s.Cases, c)
 	}
 	return s
+}
+
+// isTypeCall reports whether x is type(e) with one argument.
+func isTypeCall(x ast.Expr) bool {
+	c, ok := x.(*ast.CallExpr)
+	if !ok || len(c.Args) != 1 {
+		return false
+	}
+	fn, ok := c.Fun.(*ast.Ident)
+	_, kw := c.Args[0].(*ast.KeywordArg)
+	return ok && fn.Name == "type" && !kw
+}
+
+// caseType parses a type or nil in a type switch case.
+func (p *parser) caseType() ast.Expr {
+	if p.is("nil") {
+		t := p.next()
+		return &ast.Ident{Pos: pos(t), Name: "nil"}
+	}
+	return p.typ()
 }
 
 // signature parses Parameters [ "->" Result ].
