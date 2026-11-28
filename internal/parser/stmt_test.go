@@ -59,6 +59,8 @@ func TestStmt(t *testing.T) {
 		{"outer: for x in xs:\n    for y in ys:\n        continue outer\n    break",
 			"(label outer (for (x) xs (block (for (y) ys (block (continue outer))) (break))))"},
 		{"goto done\ndone:\nreturn", "(goto done) (label done (return))"},
+		{"h(\"/\", (w, r) ->\n    x := 1\n    w.Write(x)\n)", "(call h \"/\" (lambda (w r) (block (:= x 1) (call (. w Write) x))))"},
+		{"f := (x: int) ->\n    print(x)\nf(1)", "(:= f (lambda ((x int)) (block (call print x)))) (call f 1)"},
 		{"retry: x := f()", "(label retry (:= x (call f)))"},
 		{"switch x:\n    case 1:\n        fallthrough\n    default:\n        pass",
 			"(switch x (case (1) (block (fallthrough))) (default (block pass)))"},

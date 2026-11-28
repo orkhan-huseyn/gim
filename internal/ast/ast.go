@@ -156,11 +156,13 @@ type (
 		Clauses    []*Comp
 	}
 
-	// Lambda is params -> Body.
+	// Lambda is params -> Body, or params -> followed by an indented Block.
+	// Exactly one of Body and Block is set.
 	Lambda struct {
 		Pos
 		Params []*Param
 		Body   Expr
+		Block  []Stmt
 	}
 
 	// FuncLit is a function literal with a block.

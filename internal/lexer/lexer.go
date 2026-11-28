@@ -223,8 +223,9 @@ func (l *lexer) endLine() {
 	if l.lineHasTok {
 		if l.top().open == 0 {
 			l.emit(Newline, "", l.line, l.col())
-		} else if last := l.toks[len(l.toks)-1]; last.Kind == Op && last.Text == ":" {
-			// A ':' at the end of a line inside brackets starts a closure block (§1.3).
+		} else if last := l.toks[len(l.toks)-1]; last.Kind == Op && (last.Text == ":" || last.Text == "->") {
+			// A ':' or '->' at the end of a line inside brackets starts a
+			// closure or lambda block (§1.3).
 			l.emit(Newline, "", l.line, l.col())
 			l.modes = append(l.modes, &mode{base: l.lineIndent})
 		}

@@ -52,6 +52,16 @@ func (p *parser) lambda() ast.Expr {
 		p.expect(")")
 	}
 	p.expect("->")
+	if p.got(lexer.Newline) {
+		// -> at the end of the line: the body is an indented block.
+		if !p.got(lexer.Indent) {
+			p.errorf(p.tok(), "expected an indented block after ->, found %s", describe(p.tok()))
+		}
+		for !p.got(lexer.Dedent) {
+			l.Block = append(l.Block, p.stmt())
+		}
+		return l
+	}
 	l.Body = p.expr()
 	return l
 }

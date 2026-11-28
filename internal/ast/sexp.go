@@ -65,6 +65,9 @@ func Sexp(n any) string {
 	case *DictComp:
 		return list("dictcomp", Sexp(n.Key), Sexp(n.Value), comps(n.Clauses))
 	case *Lambda:
+		if n.Block != nil {
+			return list("lambda", params(n.Params), block(n.Block))
+		}
 		return list("lambda", params(n.Params), Sexp(n.Body))
 	case *FuncLit:
 		return list("func", params(n.Sig.Params), list("", exprs(n.Sig.Results)), block(n.Body))

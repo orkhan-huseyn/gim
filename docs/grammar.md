@@ -38,8 +38,8 @@ but not lowered yet. Later phases add tuple values and decorators.
 Inside `(`, `[` or `{`, a line break makes no tokens. Indentation is not
 significant there. This is the same as Python.
 
-Exception: **the closure block rule.** A function literal can have a block
-inside brackets:
+Exception: **the closure block rule.** A function literal or a lambda can
+have a block inside brackets:
 
 ```python
 http.HandleFunc("/", func(w: http.ResponseWriter, r: ref http.Request):
@@ -52,9 +52,9 @@ starts in block mode.
 
 1. An opening bracket pushes a bracket mode. The matching closing bracket pops
    it.
-2. In bracket mode, a `:` that is the last token on its line (a comment can
-   follow it) pushes a new block mode. The *base width* of the new mode is the
-   indentation of the line that contains the `:`. The lexer makes `newline`.
+2. In bracket mode, a `:` or `->` that is the last token on its line (a
+   comment can follow it) pushes a new block mode. The *base width* of the new
+   mode is the indentation of the line that contains the `:` or `->`. The lexer makes `newline`.
    The next non-blank line must be indented more than the base width. The
    lexer makes `indent` for it.
 3. In this block mode, the lexer makes `newline`, `indent` and `dedent` as in
@@ -567,20 +567,32 @@ CompIf   = "if" OrExpr .
 ### 6.5 Lambdas
 
 ```ebnf
-Lambda       = LambdaParams "->" Expression .
+Lambda       = LambdaParams "->" ( Expression
+                                 | newline indent Statement { Statement } dedent ) .
 LambdaParams = identifier
              | "(" [ LambdaParam { "," LambdaParam } [ "," ] ] ")" .
 LambdaParam  = identifier [ ":" Type ] .
 ```
 
-- The body is one expression. `->` is right-associative, so
-  `x -> y -> x + y` is a lambda that returns a lambda.
+- The body is one expression on the same line, or an indented block when
+  `->` ends the line. A block uses `return` as a function does:
+
+  ```python
+  slices.SortFunc(users, (a, b) -> cmp.Compare(a.Age, b.Age))
+  http.HandleFunc("/users", (w, r) ->
+      names := load()
+      fmt.Fprintln(w, names)
+  )
+  ```
+
+- `->` is right-associative, so `x -> y -> x + y` is a lambda that returns a
+  lambda.
 - **Disambiguation.** An identifier followed by `->` starts a lambda. For `(`,
   the parser finds the matching `)`. If the next token is `->`, the
   parenthesized part is a lambda parameter list. Otherwise it is an
   expression. In an expression, `->` can follow `)` only in `func(...) -> T`,
   and that form starts with `func`. Thus, the rule has no conflicts.
-- A body cannot be an assignment. For statements, use a function literal.
+- An expression body cannot be an assignment. Use a block for statements.
 
 ### 6.6 Function literals
 
@@ -601,7 +613,7 @@ FuncLit = "func" Signature Block .
 |---|---|---|
 | 1 | Indentation | Spaces only. A tab in indentation is an error. |
 | 2 | One-line blocks | Not allowed. A block always starts on a new line. |
-| 3 | `:` at end of line inside brackets | Always starts a closure block (§1.3). |
+| 3 | `:` or `->` at end of line inside brackets | Always starts a closure or lambda block (§1.3). |
 | 4 | Chained comparisons | Syntax error. |
 | 5 | Operator precedence | Python order. Lowering adds parentheses for Go. |
 | 6 | `&^` precedence | Same as `&`. |
