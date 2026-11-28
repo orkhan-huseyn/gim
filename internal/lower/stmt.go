@@ -366,9 +366,13 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 	if lit := l.structLit(c); lit != nil {
 		return lit
 	}
+	fn, _ := c.Fun.(*ast.Ident)
+	if fn != nil && fn.Name == "sleep" {
+		return l.sleep(c)
+	}
 	g := &goast.CallExpr{Fun: paren(l.expr(c.Fun))}
-	if fn, ok := c.Fun.(*ast.Ident); ok && fn.Name == "print" {
-		g.Fun = &goast.SelectorExpr{X: id(l.fmtPkg()), Sel: id("Println")}
+	if fn != nil && fn.Name == "print" {
+		g.Fun = &goast.SelectorExpr{X: id(l.pkg("fmt")), Sel: id("Println")}
 	}
 	for i, a := range c.Args {
 		switch a := a.(type) {
@@ -446,4 +450,30 @@ func (l *lowerer) lit(x ast.Expr, t goast.Expr, elide bool) goast.Expr {
 // nodeName names a node kind in errors, for example "ListComp".
 func nodeName(n ast.Node) string {
 	return strings.TrimPrefix(fmt.Sprintf("%T", n), "*ast.")
+}
+
+// sleep lowers sleep(seconds) to time.Sleep. sleep(2) is
+// time.Sleep(2 * time.Second); other values convert through float64, so
+// sleep(0.5) waits half a second.
+func (l *lowerer) sleep(c *ast.CallExpr) goast.Expr {
+	if len(c.Args) != 1 {
+		l.errorf(c, "sleep takes one argument: the number of seconds")
+	}
+	if _, kw := c.Args[0].(*ast.KeywordArg); kw {
+		l.errorf(c, "sleep takes one argument: the number of seconds")
+	}
+	time := l.pkg("time")
+	second := &goast.SelectorExpr{X: id(time), Sel: id("Second")}
+	var d goast.Expr
+	if lit, ok := c.Args[0].(*ast.BasicLit); ok && lit.Kind == lexer.Int {
+		d = &goast.BinaryExpr{X: l.expr(lit), Op: token.MUL, Y: second}
+	} else {
+		seconds := l.expr(c.Args[0])
+		if !ok || lit.Kind != lexer.Float {
+			seconds = &goast.CallExpr{Fun: id("float64"), Args: []goast.Expr{seconds}}
+		}
+		nanos := &goast.BinaryExpr{X: seconds, Op: token.MUL, Y: &goast.CallExpr{Fun: id("float64"), Args: []goast.Expr{second}}}
+		d = &goast.CallExpr{Fun: &goast.SelectorExpr{X: id(time), Sel: id("Duration")}, Args: []goast.Expr{nanos}}
+	}
+	return &goast.CallExpr{Fun: &goast.SelectorExpr{X: id(time), Sel: id("Sleep")}, Args: []goast.Expr{d}}
 }

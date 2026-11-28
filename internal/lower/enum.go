@@ -78,7 +78,7 @@ func (l *lowerer) enumDecls(d *ast.EnumDecl) []goast.Decl {
 		})
 	}
 	// Converting to the base type drops String, so %v does not recurse.
-	sprintf := &goast.CallExpr{Fun: &goast.SelectorExpr{X: id(l.fmtPkg()), Sel: id("Sprintf")}, Args: []goast.Expr{
+	sprintf := &goast.CallExpr{Fun: &goast.SelectorExpr{X: id(l.pkg("fmt")), Sel: id("Sprintf")}, Args: []goast.Expr{
 		&goast.BasicLit{Kind: token.STRING, Value: strconv.Quote(name + "(%v)")},
 		&goast.CallExpr{Fun: base, Args: []goast.Expr{recv}},
 	}}

@@ -41,7 +41,6 @@ var markerRE = regexp.MustCompile(`(?m)^[ \t]*` + marker + `(\d+)$`)
 type lowerer struct {
 	file    string // .gim path for errors and //line comments
 	imports []goast.Spec
-	fmtName string            // local name of package fmt; "" until imported or needed
 	pkgs    map[string]string // import path of each imported package name
 	*pkgDecls
 }
@@ -145,20 +144,22 @@ func (l *lowerer) importDecl(im *ast.Import) {
 		spec.Name = id(im.Alias.Name)
 		name = im.Alias.Name
 	}
-	if im.Path == "fmt" {
-		l.fmtName = name
-	}
 	l.pkgs[name] = im.Path
 	l.imports = append(l.imports, spec)
 }
 
-// fmtPkg returns the local name of package fmt and imports it if needed.
-func (l *lowerer) fmtPkg() string {
-	if l.fmtName == "" {
-		l.fmtName = "fmt"
-		l.imports = append(l.imports, &goast.ImportSpec{Path: &goast.BasicLit{Kind: token.STRING, Value: `"fmt"`}})
+// pkg returns the local name of the package at importPath, for print and
+// sleep. It imports the package if the file does not.
+func (l *lowerer) pkg(importPath string) string {
+	for name, p := range l.pkgs {
+		if p == importPath {
+			return name
+		}
 	}
-	return l.fmtName
+	name := path.Base(importPath)
+	l.pkgs[name] = importPath
+	l.imports = append(l.imports, &goast.ImportSpec{Path: &goast.BasicLit{Kind: token.STRING, Value: strconv.Quote(importPath)}})
+	return name
 }
 
 func (l *lowerer) decl(d ast.Decl) goast.Decl {

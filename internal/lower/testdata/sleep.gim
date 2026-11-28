@@ -1,0 +1,8 @@
+# sleep(seconds) waits; the compiler imports time. An imported alias is used.
+import time as t
+
+func main():
+    print(t.Now().Year() > 2000)
+    sleep(0.01)
+    n := 1
+    sleep(n)
