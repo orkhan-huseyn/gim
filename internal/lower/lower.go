@@ -395,7 +395,7 @@ func (l *lowerer) goTag(tags []*ast.KeywordArg) string {
 
 // str returns the value of a Gim string literal, or reports an error at n.
 func (l *lowerer) str(n ast.Node, lit string) string {
-	s, err := unquote(lit)
+	s, err := strconv.Unquote(lit) // Gim strings have Go's syntax
 	if err != nil {
 		l.errorf(n, "invalid string literal %s", lit)
 	}

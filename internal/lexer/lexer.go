@@ -264,12 +264,10 @@ func (l *lexer) scan() Kind {
 		word := string(l.src[start:l.pos])
 		if l.at('"') {
 			switch word {
-			case "r":
-				return l.scanString(String, true)
 			case "f":
-				return l.scanString(FString, false)
-			case "rf", "fr":
-				return l.scanString(FString, true)
+				return l.scanString(FString)
+			case "r", "rf", "fr":
+				l.errorf(l.line, start-l.lineStart+1, "Gim has no %s\"...\" strings; use `...` for a raw string", word)
 			}
 		}
 		if keywords[word] {
@@ -279,7 +277,7 @@ func (l *lexer) scan() Kind {
 	case isDigit(c) || c == '.' && l.pos+1 < len(l.src) && isDigit(l.src[l.pos+1]):
 		return l.scanNumber()
 	case c == '"':
-		return l.scanString(String, false)
+		return l.scanString(String)
 	case c == '\'':
 		return l.scanChar()
 	case c == '`':
@@ -311,7 +309,7 @@ func (l *lexer) scanChar() Kind {
 }
 
 // scanString scans a one-line "..." string.
-func (l *lexer) scanString(kind Kind, raw bool) Kind {
+func (l *lexer) scanString(kind Kind) Kind {
 	line, col := l.line, l.col()
 	if bytes.HasPrefix(l.src[l.pos:], []byte(`"""`)) {
 		l.errorf(line, col, "Gim has no triple-quoted strings; use `...` for a multi-line string")
@@ -322,7 +320,7 @@ func (l *lexer) scanString(kind Kind, raw bool) Kind {
 			l.errorf(line, col, "unterminated string")
 		}
 		switch {
-		case !raw && l.at('\\') && l.pos+1 < len(l.src) && l.src[l.pos+1] != '\n':
+		case l.at('\\') && l.pos+1 < len(l.src) && l.src[l.pos+1] != '\n':
 			l.pos += 2
 		case l.at('"'):
 			l.pos++
