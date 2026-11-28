@@ -1,10 +1,10 @@
 # Gim
 
-Gim is a programming language with Python-like syntax that compiles to Go.
+Gim is Go, made more readable and simpler to write. It compiles to Go, so
 Gim programs run at the speed of Go, use the Go toolchain, and can import
 any Go package. Go code can import Gim packages too.
 
-```python
+```
 import cmp, slices, net.http
 
 struct User:

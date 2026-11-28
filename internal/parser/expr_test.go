@@ -21,7 +21,7 @@ func TestExpr(t *testing.T) {
 		{"nil", "nil"},
 		{"(x)", "x"},
 
-		// precedence (Python order)
+		// precedence (§6.1)
 		{"a + b * c", "(+ a (* b c))"},
 		{"a * b + c", "(+ (* a b) c)"},
 		{"a - b - c", "(- (- a b) c)"},

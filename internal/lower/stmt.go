@@ -176,7 +176,7 @@ func (l *lowerer) forStmt(s *ast.ForStmt) goast.Stmt {
 			}
 			return r
 		case fn != nil && fn.Name == "range" && nt == 1 && na == 2:
-			// shortcut: the end is evaluated on each iteration, not once as in Python.
+			// shortcut: the end is evaluated on each iteration, not once; evaluate it once if a caller depends on that.
 			return &goast.ForStmt{
 				Init: &goast.AssignStmt{Lhs: []goast.Expr{t0}, Tok: token.DEFINE, Rhs: []goast.Expr{l.expr(call.Args[0])}},
 				Cond: &goast.BinaryExpr{X: t0, Op: token.LSS, Y: paren(l.expr(call.Args[1]))},

@@ -35,12 +35,12 @@ type switches and assertions, channels, `go`, `defer`, `select`, `goto`,
 
 ### 1.3 Brackets and the closure block rule
 Inside `(`, `[` or `{`, a line break makes no tokens. Indentation is not
-significant there. This is the same as Python.
+significant there.
 
 Exception: **the closure block rule.** A function literal or a lambda can
 have a block inside brackets:
 
-```python
+```
 http.HandleFunc("/", func(w: http.ResponseWriter, r: ref http.Request):
     fmt.Fprintln(w, "hi")
 )
@@ -253,7 +253,7 @@ ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
 
 ### Enums
 
-```python
+```
 enum Color:
     Red
     Green
@@ -411,7 +411,7 @@ ExpressionList = Expression { "," Expression } .
 - **EOS:** A simple statement that ends with a function literal ends with the
   literal's `dedent`. Thus, it needs no `newline`:
 
-  ```python
+  ```
   double := func(x: int) -> int:
       return x * 2
   print(double(21))
@@ -450,7 +450,8 @@ ExpressionList = Expression { "," Expression } .
 ## 6. Expressions
 
 ### 6.1 Precedence
-From lowest to highest. This is the Python order. Lowering adds Go
+From lowest to highest. `and`, `or` and `not` bind less tightly than
+comparisons, so `a < b and c < d` needs no parentheses. Lowering adds Go
 parentheses where Go has a different order.
 
 | Level | Operators | Associativity |
@@ -470,8 +471,8 @@ parentheses where Go has a different order.
 | 13 | `-` `+` `^` `ref` `deref` `<-` (unary) | — |
 | 14 | `.x` `[i]` `(args)` | left |
 
-Comparisons do not chain. `a < b < c` is a syntax error, because Python and Go
-give it different meanings.
+Comparisons do not chain. `a < b < c` is a syntax error, because readers
+could expect two different meanings.
 
 ### 6.2 Productions
 
@@ -581,7 +582,7 @@ LambdaParam  = identifier [ ":" Type ] .
 - The body is one expression on the same line, or an indented block when
   `->` ends the line. A block uses `return` as a function does:
 
-  ```python
+  ```
   slices.SortFunc(users, (a, b) -> cmp.Compare(a.Age, b.Age))
   http.HandleFunc("/users", (w, r) ->
       names := load()
@@ -624,7 +625,7 @@ FuncLit = "func" Signature Block .
 | 2 | One-line blocks | Not allowed. A block always starts on a new line. |
 | 3 | `:` or `->` at end of line inside brackets | Always starts a closure or lambda block (§1.3). |
 | 4 | Chained comparisons | Syntax error. |
-| 5 | Operator precedence | Python order. Lowering adds parentheses for Go. |
+| 5 | Operator precedence | Word operators bind less tightly than comparisons (§6.1). Lowering adds parentheses for Go. |
 | 6 | `&^` precedence | Same as `&`. |
 | 7 | Bitwise not | `^x`, as in Go. There is no `~`. |
 | 8 | `if` with init | Only with a parenthesized `NamedExpr`. |
@@ -634,6 +635,6 @@ FuncLit = "func" Signature Block .
 ## 8. Open questions
 
 1. **Chars.** Settled: `'a'` is a `char` (Go's `rune`), and strings use `"`.
-2. **Conditional expression.** Python has `a if c else b`. Go has no
-   equivalent. Should Phase 1 include it?
+2. **Conditional expression.** `a if c else b`. Go has no equivalent.
+   Should Phase 1 include it?
 3. **Named results.** Gim has none. Results are only types.
