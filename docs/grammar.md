@@ -351,7 +351,9 @@ ParamType = [ "*" ] Type .
   `<-ch` receives, and `v, ok := <-ch` sets `ok` to `false` once `ch` is
   closed and empty.
 - `slice[T]`, `dict[K, V]` and `array[T, N]` are type names with type
-  arguments. The `N` of `array` is a constant expression.
+  arguments. The `N` of `array` is a constant expression. `array([1, 2, 3])`
+  counts its elements and takes their type: it is `[...]int{1, 2, 3}`, an
+  `array[int, 3]`.
 - `str`, `int`, `float64` and the other basic types are identifiers. `str` is
   Go's `string` and `char` is Go's `rune`; `str(x)` and `char(x)` convert.
 - `Empty` is the empty struct, Go's `struct{}`, and `Empty()` is its value
@@ -546,9 +548,21 @@ KeyValue = Expression ":" Expression .
 - `var x: T = lit` is the same as `var x = T(lit)`.
 - `T()` is an empty literal and `T(x)` with any other `x` is a conversion:
   `slice[byte]("hi")` is `[]byte("hi")`.
-- An empty literal (`[]` or `{}`) needs a type: `dict[str, int]()`, or
-  `var m: dict[str, int] = {}`. So does a literal whose elements have no
-  common type: `slice[any]([1, "a"])`.
+- A literal takes the type of its target when the target is a slice, array
+  or dict type. The targets are the type of a `var`, the left side of `=`, a
+  struct field, an element of a typed literal and a result in `return`:
+  `Stats(Values=[1, 2])` with `Values: slice[float64]` is
+  `Stats{Values: []float64{1, 2}}`, and `return {}` in `-> dict[str, int]`
+  is `return map[string]int{}`. An argument of a call is a target only for
+  an empty literal: `count([])`.
+- An empty literal (`[]` or `{}`) without a target needs a type:
+  `x := []` is an error; write `x := slice[int]()`. So does a literal whose
+  elements have no common type and no target: `slice[any]([1, "a"])`.
+- A call of a generic function whose type arguments Go cannot infer from the
+  arguments takes them from the same targets: with
+  `func NewStack[T]() -> ref Stack[T]`, `var s: ref Stack[str] = NewStack()`
+  is `NewStack[string]()`, and so is `return NewStack()` in
+  `-> ref Stack[str]`.
 
 ### 6.4 Comprehensions
 
@@ -568,6 +582,10 @@ CompIf   = "if" OrExpr .
 - The element type comes from the expression. `[x * 2 for x in xs if x > 0]`
   lowers to a function that appends to a `[]int` in a loop and returns it;
   a dict comprehension fills a `map[K]V`.
+- With a target (§6.3), a comprehension builds the target type instead:
+  `var all: slice[any] = [n for n in range(3)]` appends to a `[]any`. The
+  elements must be assignable to the element type; numbers are not
+  converted, so an `int` element needs `float64(x)` for a `slice[float64]`.
 
 ### 6.5 Lambdas
 
