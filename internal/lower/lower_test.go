@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
-	"github.com/orkhan-huseyn/gim/internal/parser"
+	"github.com/orkhan-huseyn/pun/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/parser"
 )
 
 var update = flag.Bool("update", false, "rewrite the .go.golden files")
@@ -25,10 +25,10 @@ func lowerSrc(name string, src []byte) (string, error) {
 	return string(out[0]), nil
 }
 
-// TestGolden lowers testdata/*.gim and compares with the .go.golden files.
+// TestGolden lowers testdata/*.pun and compares with the .go.golden files.
 // Run go test ./internal/lower -update to rewrite them.
 func TestGolden(t *testing.T) {
-	files, _ := filepath.Glob("testdata/*.gim")
+	files, _ := filepath.Glob("testdata/*.pun")
 	if len(files) == 0 {
 		t.Fatal("no testdata")
 	}
@@ -42,7 +42,7 @@ func TestGolden(t *testing.T) {
 			t.Errorf("%s: %v", path, err)
 			continue
 		}
-		golden := strings.TrimSuffix(path, ".gim") + ".go.golden"
+		golden := strings.TrimSuffix(path, ".pun") + ".go.golden"
 		if *update {
 			os.WriteFile(golden, []byte(got), 0o644)
 			continue
@@ -116,7 +116,7 @@ func TestExprs(t *testing.T) {
 		{"array[int, 2]([1, 2])", "[2]int{1, 2}"},
 	}
 	for _, c := range cases {
-		got, err := lowerSrc("t.gim", []byte("func f():\n    x := "+c.src+"\n"))
+		got, err := lowerSrc("t.pun", []byte("func f():\n    x := "+c.src+"\n"))
 		if err != nil {
 			t.Errorf("%q: %v", c.src, err)
 			continue
@@ -130,35 +130,35 @@ func TestExprs(t *testing.T) {
 
 func TestErrors(t *testing.T) {
 	cases := []struct{ src, want string }{
-		{"func f():\n    x := []\n", "t.gim:2:10: an empty list needs a type"},
-		{"func f():\n    x := [1, \"a\"]\n", "t.gim:2: cannot find the element type of this literal"},
-		{"func f():\n    x := {}\n", "t.gim:2:10: an empty dict needs a type"},
-		{"func f():\n    x := y as? int\n", "t.gim:2:12: as? needs two targets"},
-		{"enum E:\n    A\n    A\n", "t.gim:3:5: A is declared twice in enum E"},
-		{"enum E:\n    values\n", "t.gim:2:5: an enum member cannot be named values"},
-		{"enum E(str):\n    A = \"a\"\n    B\n", "t.gim:3:5: B needs a value"},
-		{"enum E:\n    A\nfunc f():\n    x := E.B\n", "t.gim:4:12: enum E has no member B"},
-		{"import time\nfunc f():\n    x := time.Weekday.Funday\n", "t.gim:3:23: time.Weekday has no member Funday"},
-		{"func f():\n    go x\n", "t.gim:2:8: go needs a function call or a func block"},
-		{"func f():\n    select:\n        case x := 1:\n            pass\n", "t.gim:3:14: a select case must send"},
-		{"func f():\n    c := Channel[int]()\n", "t.gim:2:22: make a channel with make(Channel[T], size)"},
-		{"func f():\n    x := Empty(1)\n", "t.gim:2:15: Empty() takes no arguments"},
-		{"func f():\n    x := a in b\n", "t.gim:2:12: the in operator is not supported yet"},
-		{"func f():\n    for a, b in xs:\n        pass\n", "t.gim:2:5: a for loop over a list or dict has one target"},
-		{"func f():\n    for x in 5:\n        pass\n", "t.gim:2: cannot iterate over int; use range(n)"},
-		{"func f():\n    p := P(1, X=1)\n", "t.gim:2:12: a struct literal cannot mix keyword and positional arguments"},
-		{"struct P:\n    X: int\nfunc f():\n    p := P(*a)\n", "t.gim:4:12: a struct literal cannot have a *spread argument"},
-		{"func f():\n    f(*a, b)\n", "t.gim:2:7: a *spread argument must be the last argument"},
-		{"func f():\n    xs := [y for y in nothing]\n", "t.gim:2: cannot find the element type of this comprehension"},
-		{"func f():\n    g := x -> x * 2\n", "t.gim:2: cannot find the types of this lambda; write them"},
-		{"import strings\nfunc f():\n    strings.Map((a, b) -> a, \"x\")\n", "t.gim:3: cannot find the types of this lambda"},
-		{"func f():\n    sleep()\n", "t.gim:2:10: sleep takes one argument: the number of seconds"},
-		{"from a import B\n", "t.gim:1:1: from-imports are not supported yet"},
-		{"func f(x: list[int, int]):\n    pass\n", "t.gim:1:15: wrong number of type arguments; write list[T]"},
-		{"struct S[T]:\n    X: T\nfunc (s: S[T]) M[U]():\n    pass\n", "t.gim:3:18: a method cannot have type parameters"},
+		{"func f():\n    x := []\n", "t.pun:2:10: an empty list needs a type"},
+		{"func f():\n    x := [1, \"a\"]\n", "t.pun:2: cannot find the element type of this literal"},
+		{"func f():\n    x := {}\n", "t.pun:2:10: an empty dict needs a type"},
+		{"func f():\n    x := y as? int\n", "t.pun:2:12: as? needs two targets"},
+		{"enum E:\n    A\n    A\n", "t.pun:3:5: A is declared twice in enum E"},
+		{"enum E:\n    values\n", "t.pun:2:5: an enum member cannot be named values"},
+		{"enum E(str):\n    A = \"a\"\n    B\n", "t.pun:3:5: B needs a value"},
+		{"enum E:\n    A\nfunc f():\n    x := E.B\n", "t.pun:4:12: enum E has no member B"},
+		{"import time\nfunc f():\n    x := time.Weekday.Funday\n", "t.pun:3:23: time.Weekday has no member Funday"},
+		{"func f():\n    go x\n", "t.pun:2:8: go needs a function call or a func block"},
+		{"func f():\n    select:\n        case x := 1:\n            pass\n", "t.pun:3:14: a select case must send"},
+		{"func f():\n    c := Channel[int]()\n", "t.pun:2:22: make a channel with make(Channel[T], size)"},
+		{"func f():\n    x := Empty(1)\n", "t.pun:2:15: Empty() takes no arguments"},
+		{"func f():\n    x := a in b\n", "t.pun:2:12: the in operator is not supported yet"},
+		{"func f():\n    for a, b in xs:\n        pass\n", "t.pun:2:5: a for loop over a list or dict has one target"},
+		{"func f():\n    for x in 5:\n        pass\n", "t.pun:2: cannot iterate over int; use range(n)"},
+		{"func f():\n    p := P(1, X=1)\n", "t.pun:2:12: a struct literal cannot mix keyword and positional arguments"},
+		{"struct P:\n    X: int\nfunc f():\n    p := P(*a)\n", "t.pun:4:12: a struct literal cannot have a *spread argument"},
+		{"func f():\n    f(*a, b)\n", "t.pun:2:7: a *spread argument must be the last argument"},
+		{"func f():\n    xs := [y for y in nothing]\n", "t.pun:2: cannot find the element type of this comprehension"},
+		{"func f():\n    g := x -> x * 2\n", "t.pun:2: cannot find the types of this lambda; write them"},
+		{"import strings\nfunc f():\n    strings.Map((a, b) -> a, \"x\")\n", "t.pun:3: cannot find the types of this lambda"},
+		{"func f():\n    sleep()\n", "t.pun:2:10: sleep takes one argument: the number of seconds"},
+		{"from a import B\n", "t.pun:1:1: from-imports are not supported yet"},
+		{"func f(x: list[int, int]):\n    pass\n", "t.pun:1:15: wrong number of type arguments; write list[T]"},
+		{"struct S[T]:\n    X: T\nfunc (s: S[T]) M[U]():\n    pass\n", "t.pun:3:18: a method cannot have type parameters"},
 	}
 	for _, c := range cases {
-		_, err := lowerSrc("t.gim", []byte(c.src))
+		_, err := lowerSrc("t.pun", []byte(c.src))
 		if err == nil || !strings.HasPrefix(err.Error(), c.want) {
 			t.Errorf("%q: error = %v, want prefix %q", c.src, err, c.want)
 		}
