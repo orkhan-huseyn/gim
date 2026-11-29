@@ -1,4 +1,4 @@
-# Comprehensions build a list or a dict from a loop in one expression.
+# Comprehensions build a slice or a dict from a loop in one expression.
 import strings
 
 func main():

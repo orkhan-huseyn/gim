@@ -50,7 +50,7 @@ func TestExpr(t *testing.T) {
 		{"ref Node(Value=1)", "(ref (call Node (= Value 1)))"},
 		{"deref deref pp", "(deref (deref pp))"},
 		{"deref p + 1", "(+ (deref p) 1)"},
-		{"list[ref Node]()", "(call (index list (ref Node)))"},
+		{"slice[ref Node]()", "(call (index slice (ref Node)))"},
 
 		// comparisons
 		{"x in xs", "(in x xs)"},
@@ -72,8 +72,8 @@ func TestExpr(t *testing.T) {
 		{"xs[1:]", "(slice xs 1 _ _)"},
 		{"xs[:]", "(slice xs _ _ _)"},
 		{"xs[1:3, cap=4]", "(slice xs 1 3 4)"},
-		{"list[int]()", "(call (index list int))"},
-		{"dict[str, list[int]]()", "(call (index dict str (index list int)))"},
+		{"slice[int]()", "(call (index slice int))"},
+		{"dict[str, slice[int]]()", "(call (index dict str (index slice int)))"},
 		{"heapq.NewHeapByKey[User](u -> u.Age)",
 			"(call (index (. heapq NewHeapByKey) User) (lambda (u) (. u Age)))"},
 		{"(v := f()) > 0", "(> (:= v (call f)) 0)"},

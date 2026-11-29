@@ -190,13 +190,13 @@ func (l *lowerer) forStmt(s *ast.ForStmt) goast.Stmt {
 		}
 	}
 	if len(s.Targets) == 2 {
-		l.errorf(s, "a for loop over a list or dict has one target; use enumerate(...) or .items() for two")
+		l.errorf(s, "a for loop over a slice or dict has one target; use enumerate(...) or .items() for two")
 	}
 	if t0.Name == "_" {
 		return &goast.RangeStmt{X: l.expr(s.Iter), Body: body}
 	}
 	// Pass 2 picks key or value from the type of the iterated value: for
-	// x in xs gives the elements of a list but the keys of a dict.
+	// x in xs gives the elements of a slice but the keys of a dict.
 	return &goast.RangeStmt{Key: id("_"), Value: t0, Tok: token.DEFINE, X: placeholder("__pun_iter", l.expr(s.Iter)), Body: body}
 }
 
@@ -264,7 +264,7 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		return &goast.SelectorExpr{X: paren(l.expr(x.X)), Sel: id(x.Sel.Name)}
 	case *ast.IndexExpr:
 		if t := l.compositeType(x); t != nil {
-			return t // a type used as a value: make(list[int], n)
+			return t // a type used as a value: make(slice[int], n)
 		}
 		if len(x.Indices) == 1 {
 			return &goast.IndexExpr{X: paren(l.expr(x.X)), Index: l.expr(x.Indices[0])}
@@ -291,14 +291,14 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		return l.dictComp(x)
 	case *ast.ListLit:
 		if len(x.Elts) == 0 {
-			l.errorf(x, "an empty list needs a type, for example list[int]()")
+			l.errorf(x, "an empty slice needs a type, for example slice[int]()")
 		}
-		return placeholder("__pun_list", l.exprs(x.Elts)...)
+		return placeholder("__pun_slice", l.exprs(x.Elts)...)
 	case *ast.DictLit:
 		if len(x.Keys) == 0 {
 			l.errorf(x, "an empty dict needs a type, for example dict[str, int]()")
 		}
-		return placeholder("__pun_dict", placeholder("__pun_list", l.exprs(x.Keys)...), placeholder("__pun_list", l.exprs(x.Values)...))
+		return placeholder("__pun_dict", placeholder("__pun_slice", l.exprs(x.Keys)...), placeholder("__pun_slice", l.exprs(x.Values)...))
 	}
 	l.errorf(x, "%s is not supported yet", nodeName(x))
 	return nil
@@ -352,7 +352,7 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 		}
 		return &goast.CompositeLit{Type: emptyStruct()} // struct{}{}
 	}
-	// pkg.T.values() of a Go type is a list literal, not a call.
+	// pkg.T.values() of a Go type is a slice literal, not a call.
 	if sel, ok := c.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "values" && len(c.Args) == 0 {
 		if lit, ok := l.enumMember(sel).(*goast.CompositeLit); ok {
 			return lit
@@ -369,7 +369,7 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 		case len(c.Args) == 1:
 			return &goast.CallExpr{Fun: t, Args: []goast.Expr{l.expr(c.Args[0])}} // a conversion
 		}
-		l.errorf(c, "a list, dict or array type takes at most one argument")
+		l.errorf(c, "a slice, dict or array type takes at most one argument")
 	}
 	if lit := l.structLit(c); lit != nil {
 		return lit
@@ -397,11 +397,11 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 	return g
 }
 
-// compositeType returns the Go type of fun if it is list[T], dict[K, V] or
+// compositeType returns the Go type of fun if it is slice[T], dict[K, V] or
 // array[T, N], and nil otherwise.
 func (l *lowerer) compositeType(fun ast.Expr) goast.Expr {
 	if ix, ok := fun.(*ast.IndexExpr); ok {
-		if base, ok := ix.X.(*ast.Ident); ok && (base.Name == "list" || base.Name == "dict" || base.Name == "array" || chanDirs[base.Name] != 0) {
+		if base, ok := ix.X.(*ast.Ident); ok && (base.Name == "slice" || base.Name == "dict" || base.Name == "array" || chanDirs[base.Name] != 0) {
 			return l.typ(fun)
 		}
 	}
@@ -416,10 +416,10 @@ func isLit(x ast.Expr) bool {
 	return false
 }
 
-// lit lowers a list or dict literal to a Go composite literal of type t.
-// A nested literal whose element type is a list, dict or array type leaves
-// out its type, as Go allows: list[list[int]]([[1]]) is [][]int{{1}}. Other
-// nested literals get their type from their elements: in list[any]([[1]]),
+// lit lowers a slice or dict literal to a Go composite literal of type t.
+// A nested literal whose element type is a slice, dict or array type leaves
+// out its type, as Go allows: slice[slice[int]]([[1]]) is [][]int{{1}}. Other
+// nested literals get their type from their elements: in slice[any]([[1]]),
 // the [1] is []int{1}. elide leaves out the type of the literal itself.
 func (l *lowerer) lit(x ast.Expr, t goast.Expr, elide bool) goast.Expr {
 	var keyType, eltType goast.Expr

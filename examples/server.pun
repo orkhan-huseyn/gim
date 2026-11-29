@@ -23,7 +23,7 @@ func (c: ref Counter) Handle(w: http.ResponseWriter, r: ref http.Request):
 
 struct Info:
     Name: str @tag(json="name")
-    Routes: list[str] @tag(json="routes")
+    Routes: slice[str] @tag(json="routes")
 
 func main():
     port := os.Getenv("PORT")

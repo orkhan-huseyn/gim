@@ -1,6 +1,6 @@
 // Package ast declares the syntax tree of Pun source files. See docs/grammar.md.
 //
-// Types are expressions, as in go/ast: list[int] is an IndexExpr and
+// Types are expressions, as in go/ast: slice[int] is an IndexExpr and
 // fmt.Stringer is a SelectorExpr.
 package ast
 

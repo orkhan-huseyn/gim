@@ -10,14 +10,14 @@ import (
 
 // Pass 1 writes [Elt for x in xs if c] as
 //
-//	__pun_listcomp(func() { for _, x := range xs { if c { __pun_yield(Elt) } } })
+//	__pun_slicecomp(func() { for _, x := range xs { if c { __pun_yield(Elt) } } })
 //
 // and a dict comprehension with __pun_dictcomp and __pun_yield2(Key, Value).
 // The loops are ordinary for and if statements. Once the type check knows
 // the type of Elt, comps writes a function that builds and returns the
-// list or dict.
+// slice or dict.
 const (
-	listCompMark = "__pun_listcomp"
+	listCompMark = "__pun_slicecomp"
 	dictCompMark = "__pun_dictcomp"
 	yieldMark    = "__pun_yield"
 	yield2Mark   = "__pun_yield2"

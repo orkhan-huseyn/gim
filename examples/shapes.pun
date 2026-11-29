@@ -34,7 +34,7 @@ func (c: Circle) Name() -> str:
     return "circle"
 
 # ByArea sorts shapes by area. It implements sort.Interface.
-type ByArea list[NamedShape]
+type ByArea slice[NamedShape]
 
 func (s: ByArea) Len() -> int:
     return len(s)
@@ -57,7 +57,7 @@ func apply(t: Transform, x: float64) -> float64:
     return t(x)
 
 func main():
-    shapes := list[NamedShape]([Rect(3, 4), Circle(1), Rect(1, 1)])
+    shapes := slice[NamedShape]([Rect(3, 4), Circle(1), Rect(1, 1)])
     sort.Sort(ByArea(shapes))
     for s in shapes:
         fmt.Printf("%s %.2f\n", s.Name(), s.Area())
@@ -68,5 +68,5 @@ func main():
         return x * 2
     print(apply(double, d))
 
-    type Pair list[int]
+    type Pair slice[int]
     print(Pair([1, 2]))

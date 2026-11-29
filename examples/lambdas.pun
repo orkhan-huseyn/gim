@@ -7,7 +7,7 @@ struct User:
     Age: int
 
 # apply calls f on each number. A lambda passed here gets int -> int.
-func apply(xs: list[int], f: func(int) -> int) -> list[int]:
+func apply(xs: slice[int], f: func(int) -> int) -> slice[int]:
     return [f(x) for x in xs]
 
 func main():

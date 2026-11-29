@@ -13,7 +13,7 @@ func main():
 
     mux := http.NewServeMux()
     mux.HandleFunc("/users", (w, r) ->
-        var names: list[str]
+        var names: slice[str]
         for u in users:
             names = append(names, u.Name)
         fmt.Fprintf(w, "%s %s", r.Method, strings.Join(names, ","))

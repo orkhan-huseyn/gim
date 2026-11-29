@@ -17,7 +17,7 @@ func main():
     print([u.Name for u in users if u.Age > 30])
 
     http.HandleFunc("/hello", (w, r) ->
-        w.Write(list[byte]("hi"))
+        w.Write(slice[byte]("hi"))
     )
 ```
 

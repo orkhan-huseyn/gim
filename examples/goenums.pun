@@ -12,7 +12,7 @@ func kindOf(v: any) -> str:
         case reflect.Kind.String:
             return "string"
         case reflect.Kind.Slice | reflect.Kind.Array:
-            return "list"
+            return "slice"
         default:
             return "other"
 
@@ -20,7 +20,7 @@ func isWeekend(d: time.Weekday) -> bool:
     return d == time.Weekday.Saturday or d == time.Weekday.Sunday
 
 func main():
-    for v in list[any]([1, "pun", [1, 2], 2.5]):
+    for v in slice[any]([1, "pun", [1, 2], 2.5]):
         print(v, "is", kindOf(v))
 
     # values() lists the members, sorted by value.

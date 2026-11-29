@@ -28,7 +28,7 @@ var examples = map[string]string{
 	"concurrency":    "[1 4 9 16 25]\ncount: 100\nfinished\nstopped\n7 true\n0 false\nclosed channels are always ready: 0\n",
 	"enums":          "Red 0 warm\nGreen 1 cool\nBlue 2 cool\nColor(7) unknown\nCreated 201 404\nInfo info\nSaturday true [Monday Tuesday]\n",
 	"generics":       "6 4 21.5\n7 pun 2.5\n[A B]\ny true 1\nanswer=42\n",
-	"goenums":        "1 is integer\npun is string\n[1 2] is list\n2.5 is other\nSunday is a weekend day\nSaturday is a weekend day\n12 months, from January to December\ntrue\n+ 12 true\n* 14 true\n&& 34 true\n",
+	"goenums":        "1 is integer\npun is string\n[1 2] is slice\n2.5 is other\nSunday is a weekend day\nSaturday is a weekend day\n12 months, from January to December\ntrue\n+ 12 true\n* 14 true\n&& 34 true\n",
 	"structs":        "Rect(3.0 x 4.0) 12\nRect(6.0 x 8.0) 48\nRect(1.0 x 8.0)\nRect(20.0 x 20.0) Rect(1.0 x 8.0)\n",
 	"lambdas":        "[{Bob 25} {Ada 36} {Cy 36}]\ntrue\n[10 20 30]\nIBM\n49\n",
 	"comprehensions": "[1 4 9 16 25 36]\n[2 4 6]\nmap[and:3 fun:3 pun:3 too:3]\n[0=go 1=is 2=fun]\n[[1 2 3] [2 4 6] [3 6 9]]\n",

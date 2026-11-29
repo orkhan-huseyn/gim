@@ -126,7 +126,7 @@ func (l *lowerer) enumMember(x *ast.SelectorExpr) goast.Expr {
 
 // goEnumMember lowers pkg.T.M, where T is a type of the imported package pkg.
 // The members of T are its exported constants of type T in pkg; a constant
-// named T_M, as Pun makes them, is the member M. pkg.T.values is a list of the
+// named T_M, as Pun makes them, is the member M. pkg.T.values is a slice of the
 // members sorted by value, because export data has no declaration order. It
 // returns nil if typ is not pkg.T, for example http.DefaultClient.Get.
 func (l *lowerer) goEnumMember(typ *ast.SelectorExpr, sel *ast.Ident) goast.Expr {

@@ -22,7 +22,7 @@ import (
 // call. Each function returns its argument, so its argument gets a type.
 const placeholders = `
 func __pun_iter[T any](x T) T { return x }
-func __pun_list[T any](xs ...T) []T { return xs }
+func __pun_slice[T any](xs ...T) []T { return xs }
 func __pun_dict[K comparable, V any](k []K, v []V) map[K]V { return nil }
 func __pun_fmt(format string) string { return format }
 `
@@ -145,16 +145,16 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 			return x
 		}
 		fn, _ := c.Fun.(*goast.Ident)
-		if fn == nil || fn.Name != "__pun_list" && fn.Name != "__pun_dict" {
+		if fn == nil || fn.Name != "__pun_slice" && fn.Name != "__pun_dict" {
 			return x
 		}
 		t := info.TypeOf(c)
 		if t == nil || strings.Contains(types.TypeString(t, nil), "invalid type") {
-			err = errorAt(fset, c, "cannot find the element type of this literal; write its type, for example list[any]([...])")
+			err = errorAt(fset, c, "cannot find the element type of this literal; write its type, for example slice[any]([...])")
 			return x
 		}
 		cl := &goast.CompositeLit{Type: typeExpr(t, qualifier, c.Pos()), Lbrace: c.Lparen, Rbrace: c.Rparen}
-		if fn.Name == "__pun_list" {
+		if fn.Name == "__pun_slice" {
 			cl.Elts = c.Args
 			return cl
 		}

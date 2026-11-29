@@ -155,7 +155,7 @@ func Max[T: cmp.Ordered, U](a: T) -> T:
     return a
 
 struct Stack[T]:
-    items: list[T]
+    items: slice[T]
 
 type Set[K: comparable] = dict[K, bool]
 
@@ -198,7 +198,7 @@ func g():
 (interface ReadCloser ((. io Reader) Closer) (method Close () (error)))
 (interface Empty ())
 (func (Max (T (. cmp Ordered)) (U _)) ((a T)) (T) (block (return a)))
-(struct (Stack (T _)) () (field items (index list T)))
+(struct (Stack (T _)) () (field items (index slice T)))
 (alias (Set (K comparable)) (index dict K bool))
 (interface (Number (T _)) () (method Get () (T)) (types (| (~ int) float64)))
 (enum Color _ (Red _) (Green 5))

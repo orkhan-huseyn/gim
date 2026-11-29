@@ -36,7 +36,7 @@ func main():
         wg.Wait()
         close(results)
 
-    squares := list[int]()
+    squares := slice[int]()
     for r in results:
         squares = append(squares, r)
     sort.Ints(squares)

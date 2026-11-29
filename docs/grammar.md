@@ -8,7 +8,7 @@ tokens from the lexer. `CamelCase` names are productions. Text in quotes is a
 literal keyword or operator.
 
 **Scope.** Imports, functions, variables, constants, control flow, structs,
-methods, `ref`/`deref`, lists, dicts, closures, interfaces, generics, enums,
+methods, `ref`/`deref`, slices, dicts, closures, interfaces, generics, enums,
 type switches and assertions, channels, `go`, `defer`, `select`, `goto`,
 `fallthrough`, f-strings, e-strings, lambdas and comprehensions. Later phases add tuple values and decorators.
 
@@ -90,7 +90,7 @@ nil
 ```
 
 `enum` declares an enum (§3). Built-in names such as `print`, `len`, `range`,
-`list`, `dict`, `str`, `char` and `cap` are identifiers, not keywords.
+`slice`, `dict`, `str`, `char` and `cap` are identifiers, not keywords.
 
 ### 1.6 Operators and punctuation
 
@@ -277,7 +277,7 @@ enum Level(str):
   `Color`, so Go code can use it too. This is the one place where the
   compiler makes a name; all other Pun names are the Go names.
 - The compiler also makes a `String()` method that returns the member name
-  (`"Red"`), and `Color.values()`, a list of all members in declaration order.
+  (`"Red"`), and `Color.values()`, a slice of all members in declaration order.
 - `switch` works on enums as on any other value. Values that are not members
   are allowed, as in Go: `Color(7)` is valid.
 
@@ -350,7 +350,7 @@ ParamType = [ "*" ] Type .
   `Channel[T]` converts to either. Make one with `make(Channel[T], size)`.
   `<-ch` receives, and `v, ok := <-ch` sets `ok` to `false` once `ch` is
   closed and empty.
-- `list[T]`, `dict[K, V]` and `array[T, N]` are type names with type
+- `slice[T]`, `dict[K, V]` and `array[T, N]` are type names with type
   arguments. The `N` of `array` is a constant expression.
 - `str`, `int`, `float64` and the other basic types are identifiers. `str` is
   Go's `string` and `char` is Go's `rune`; `str(x)` and `char(x)` convert.
@@ -362,7 +362,7 @@ ParamType = [ "*" ] Type .
   `Pair[str, int]`. `Stack[int]()` and `Pair[str, int](Key="a")` are struct
   literals, and `Max[float64](1, 2)` calls a generic function with explicit
   type arguments.
-- A type can also be a value, as in Go: `make(list[int], 0, n)`.
+- A type can also be a value, as in Go: `make(slice[int], 0, n)`.
 
 ---
 
@@ -422,7 +422,7 @@ ExpressionList = Expression { "," Expression } .
   check verifies them.
 - `ForTargets` can be `_`. `for i in range(n)`, `for i, v in enumerate(xs)` and
   `for k, v in m.items()` are ordinary `ForStmt`s. Lowering handles them.
-- `for x in xs` gives the elements of a list or array, the keys of a dict, the
+- `for x in xs` gives the elements of a slice or array, the keys of a dict, the
   values of a channel or iterator, and the chars of a string, as Go's `range`
   does. Lowering finds the type with `go/types`.
 - `switch` without a subject has no tag, as in Go. Each case then
@@ -515,7 +515,7 @@ Literal    = int_lit | float_lit | string_lit | fstring_lit
 - `NamedExpr` is valid only in the condition of `if`, `elif`, `while` and
   `switch`. It becomes the Go init statement: `if (v := f()) > 0:` becomes
   `if v := f(); v > 0 {`.
-- `Index` is also used for type arguments: `list[int]()` and
+- `Index` is also used for type arguments: `slice[int]()` and
   `heapq.NewHeapByKey[User](...)`. The resolver decides whether the arguments
   are values or types.
 - `ref T` is the Go pointer type `*T`. `ref x` is `&x` and `deref p` is `*p`.
@@ -527,7 +527,7 @@ Literal    = int_lit | float_lit | string_lit | fstring_lit
 - `identifier "=" Expression` in a call is a keyword argument. Only struct
   literals accept it.
 
-### 6.3 List and dict literals
+### 6.3 Slice and dict literals
 
 ```ebnf
 ListLit  = "[" [ Expression { "," Expression } [ "," ] ] "]" .
@@ -535,20 +535,20 @@ DictLit  = "{" [ KeyValue { "," KeyValue } [ "," ] ] "}" .
 KeyValue = Expression ":" Expression .
 ```
 
-- A list literal is a Go slice and a dict literal is a Go map. The element
+- A slice literal is a Go slice and a dict literal is a Go map. The element
   types come from the elements, as in a generic call: `[1, 2.5]` is
   `[]float64{1, 2.5}`. Lowering finds them with `go/types`.
-- `T(lit)` with `T` a `list`, `dict` or `array` type gives the literal type
-  `T`: `list[float64]([1, 2])` is `[]float64{1, 2}`. A nested literal takes
-  its type from `T` when `T`'s element type is a `list`, `dict` or `array`
-  type: `list[list[int]]([[1], []])` is `[][]int{{1}, {}}`. Otherwise it gets
-  its type from its elements: in `list[any]([[1]])`, `[1]` is `[]int{1}`.
+- `T(lit)` with `T` a `slice`, `dict` or `array` type gives the literal type
+  `T`: `slice[float64]([1, 2])` is `[]float64{1, 2}`. A nested literal takes
+  its type from `T` when `T`'s element type is a `slice`, `dict` or `array`
+  type: `slice[slice[int]]([[1], []])` is `[][]int{{1}, {}}`. Otherwise it gets
+  its type from its elements: in `slice[any]([[1]])`, `[1]` is `[]int{1}`.
 - `var x: T = lit` is the same as `var x = T(lit)`.
 - `T()` is an empty literal and `T(x)` with any other `x` is a conversion:
-  `list[byte]("hi")` is `[]byte("hi")`.
+  `slice[byte]("hi")` is `[]byte("hi")`.
 - An empty literal (`[]` or `{}`) needs a type: `dict[str, int]()`, or
   `var m: dict[str, int] = {}`. So does a literal whose elements have no
-  common type: `list[any]([1, "a"])`.
+  common type: `slice[any]([1, "a"])`.
 
 ### 6.4 Comprehensions
 
@@ -560,7 +560,7 @@ CompIf   = "if" OrExpr .
 ```
 
 - The parser reads the first expression, then looks at the next token. `for`
-  makes a comprehension. `,` or `]` makes a list literal.
+  makes a comprehension. `,` or `]` makes a slice literal.
 - `CompFor` and `CompIf` use `OrExpr`, so a lambda in these positions needs
   parentheses.
 - A `for` clause takes the same targets as a `for` loop: `for x in xs`,
@@ -612,7 +612,7 @@ FuncLit = "func" Signature Block .
 
 - In expression position, `func(` always starts a function literal, never a
   function type. (A function type as a type argument in an expression, as in
-  `list[func(int) -> str]()`, comes later.)
+  `slice[func(int) -> str]()`, comes later.)
 - Inside brackets, the block follows the closure block rule (§1.3).
 
 ---

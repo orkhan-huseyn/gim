@@ -17,7 +17,7 @@ func main():
 
     ages := {"ann": 31, "bob": 27}
     ages["cy"] = 40
-    names := list[str]()
+    names := slice[str]()
     for name in ages:
         names = append(names, name)
     sort.Strings(names)
@@ -25,10 +25,10 @@ func main():
         print(name, ages[name])
 
     # Write the type when the elements do not give it.
-    var scores: dict[str, list[int]] = {"ann": [9, 7], "bob": []}
+    var scores: dict[str, slice[int]] = {"ann": [9, 7], "bob": []}
     print(scores["ann"], len(scores["bob"]))
-    print(list[float64]([1, 2]), array[int, 3]([1, 2, 3]))
-    print(list[byte]("hi"))
+    print(slice[float64]([1, 2]), array[int, 3]([1, 2, 3]))
+    print(slice[byte]("hi"))
 
     # A set: dict keys with Empty values, Go's map[string]struct{}.
     seen := dict[str, Empty]()

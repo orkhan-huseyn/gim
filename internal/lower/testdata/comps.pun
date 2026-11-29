@@ -1,4 +1,4 @@
-# Comprehensions build a list or a dict in one expression.
+# Comprehensions build a slice or a dict in one expression.
 import strings
 
 struct User:

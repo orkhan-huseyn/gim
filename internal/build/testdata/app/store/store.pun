@@ -9,7 +9,7 @@ struct Item:
     Kind: Kind
 
 struct Store:
-    items: list[Item]
+    items: slice[Item]
 
 func New() -> ref Store:
     return ref Store()
@@ -17,5 +17,5 @@ func New() -> ref Store:
 func (s: ref Store) Add(it: Item):
     s.items = append(s.items, it)
 
-func (s: ref Store) Items() -> list[Item]:
+func (s: ref Store) Items() -> slice[Item]:
     return s.items

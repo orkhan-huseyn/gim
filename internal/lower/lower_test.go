@@ -94,7 +94,7 @@ func TestExprs(t *testing.T) {
 		{"[1, 2]", "[]int{1, 2}"},
 		{"x as int + 1", "x.(int) + 1"},
 		{"str(b)", "string(b)"},
-		{"make(dict[str, list[int]], 4)", "make(map[string][]int, 4)"},
+		{"make(dict[str, slice[int]], 4)", "make(map[string][]int, 4)"},
 		{"make(Channel[int], 1)", "make(chan int, 1)"},
 		{"make(Channel[Empty])", "make(chan struct{})"},
 		{"dict[str, Empty]()", "map[string]struct{}{}"},
@@ -107,12 +107,12 @@ func TestExprs(t *testing.T) {
 		{"deref p as T", "(*p).(T)"},
 		{"[1, 2.5]", "[]float64{1, 2.5}"},
 		{`{"a": [1]}`, `map[string][]int{"a": []int{1}}`},
-		{"list[float64]([1, 2])", "[]float64{1, 2}"},
-		{"list[list[int]]([[1], []])", "[][]int{{1}, {}}"},
-		{`list[any]([1, [2], {"a": 3}])`, `[]any{1, []int{2}, map[string]int{"a": 3}}`},
+		{"slice[float64]([1, 2])", "[]float64{1, 2}"},
+		{"slice[slice[int]]([[1], []])", "[][]int{{1}, {}}"},
+		{`slice[any]([1, [2], {"a": 3}])`, `[]any{1, []int{2}, map[string]int{"a": 3}}`},
 		{"dict[str, array[int, 2]]({\"a\": [1, 2]})", `map[string][2]int{"a": {1, 2}}`},
 		{"dict[str, int]()", "map[string]int{}"},
-		{`list[byte]("hi")`, `[]byte("hi")`},
+		{`slice[byte]("hi")`, `[]byte("hi")`},
 		{"array[int, 2]([1, 2])", "[2]int{1, 2}"},
 	}
 	for _, c := range cases {
@@ -130,7 +130,7 @@ func TestExprs(t *testing.T) {
 
 func TestErrors(t *testing.T) {
 	cases := []struct{ src, want string }{
-		{"func f():\n    x := []\n", "t.pun:2:10: an empty list needs a type"},
+		{"func f():\n    x := []\n", "t.pun:2:10: an empty slice needs a type"},
 		{"func f():\n    x := [1, \"a\"]\n", "t.pun:2: cannot find the element type of this literal"},
 		{"func f():\n    x := {}\n", "t.pun:2:10: an empty dict needs a type"},
 		{"func f():\n    x := y as? int\n", "t.pun:2:12: as? needs two targets"},
@@ -144,7 +144,7 @@ func TestErrors(t *testing.T) {
 		{"func f():\n    c := Channel[int]()\n", "t.pun:2:22: make a channel with make(Channel[T], size)"},
 		{"func f():\n    x := Empty(1)\n", "t.pun:2:15: Empty() takes no arguments"},
 		{"func f():\n    x := a in b\n", "t.pun:2:12: the in operator is not supported yet"},
-		{"func f():\n    for a, b in xs:\n        pass\n", "t.pun:2:5: a for loop over a list or dict has one target"},
+		{"func f():\n    for a, b in xs:\n        pass\n", "t.pun:2:5: a for loop over a slice or dict has one target"},
 		{"func f():\n    for x in 5:\n        pass\n", "t.pun:2: cannot iterate over int; use range(n)"},
 		{"func f():\n    p := P(1, X=1)\n", "t.pun:2:12: a struct literal cannot mix keyword and positional arguments"},
 		{"struct P:\n    X: int\nfunc f():\n    p := P(*a)\n", "t.pun:4:12: a struct literal cannot have a *spread argument"},
@@ -154,7 +154,7 @@ func TestErrors(t *testing.T) {
 		{"import strings\nfunc f():\n    strings.Map((a, b) -> a, \"x\")\n", "t.pun:3: cannot find the types of this lambda"},
 		{"func f():\n    sleep()\n", "t.pun:2:10: sleep takes one argument: the number of seconds"},
 		{"from a import B\n", "t.pun:1:1: from-imports are not supported yet"},
-		{"func f(x: list[int, int]):\n    pass\n", "t.pun:1:15: wrong number of type arguments; write list[T]"},
+		{"func f(x: slice[int, int]):\n    pass\n", "t.pun:1:16: wrong number of type arguments; write slice[T]"},
 		{"struct S[T]:\n    X: T\nfunc (s: S[T]) M[U]():\n    pass\n", "t.pun:3:18: a method cannot have type parameters"},
 	}
 	for _, c := range cases {

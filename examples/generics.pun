@@ -8,7 +8,7 @@ import strings
 interface Number:
     ~int | ~float64
 
-func Sum[T: Number](xs: list[T]) -> T:
+func Sum[T: Number](xs: slice[T]) -> T:
     var total: T
     for x in xs:
         total += x
@@ -20,14 +20,14 @@ func Max[T: cmp.Ordered](a: T, b: T) -> T:
     return b
 
 # Map applies f to every element. [T, U] means T and U can be any type.
-func Map[T, U](xs: list[T], f: func(T) -> U) -> list[U]:
-    out := make(list[U], 0, len(xs))
+func Map[T, U](xs: slice[T], f: func(T) -> U) -> slice[U]:
+    out := make(slice[U], 0, len(xs))
     for x in xs:
         out = append(out, f(x))
     return out
 
 struct Stack[T]:
-    items: list[T]
+    items: slice[T]
 
 func (s: ref Stack[T]) Push(v: T):
     s.items = append(s.items, v)
@@ -50,7 +50,7 @@ func (p: Pair[K, V]) String() -> str:
 type Celsius float64
 
 func main():
-    print(Sum([1, 2, 3]), Sum([1.5, 2.5]), Sum(list[Celsius]([20, 1.5])))
+    print(Sum([1, 2, 3]), Sum([1.5, 2.5]), Sum(slice[Celsius]([20, 1.5])))
     print(Max(3, 7), Max("go", "pun"), Max[float64](2, 2.5))
 
     upper := func(s: str) -> str:
