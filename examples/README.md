@@ -18,7 +18,7 @@ with `PORT=8080 pun run examples/server.pun`.
 | `fibonacci.pun` | recursion, loops, tuple assignment |
 | `fizzbuzz.pun` | `if`/`elif`/`else`, `range(a, b)` |
 | `primes.pun` | `while`, `bool` results |
-| `collatz.pun` | `switch`, `//` |
+| `collatz.pun` | `switch`, integer division |
 | `errors.pun` | errors as values, multiple results, `is not nil` |
 | `server.pun` | an HTTP server: lambda handlers, JSON with struct tags, a mutex |
 | `shapes.pun` | interfaces, embedding, `type` declarations, `sort.Interface` |

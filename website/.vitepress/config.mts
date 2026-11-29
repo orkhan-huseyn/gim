@@ -37,6 +37,7 @@ export default defineConfig({
     nav: [
       { text: 'Learn', link: '/learn' },
       { text: 'Get started', link: '/start' },
+      { text: 'Examples', link: '/examples' },
     ],
 
     sidebar: [
@@ -45,6 +46,7 @@ export default defineConfig({
         items: [
           { text: 'Get started', link: '/start' },
           { text: 'Syntax tour', link: '/learn' },
+          { text: 'Examples', link: '/examples' },
         ],
       },
     ],
