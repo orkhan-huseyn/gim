@@ -1,0 +1,78 @@
+/* Colors and fonts from the Pun design. */
+:root {
+  --pun-ink: #17132b;
+  --pun-muted: #4a4560;
+  --pun-faint: #6b6585;
+  --pun-line: #eceaf3;
+  --pun-line-strong: #dcd8ea;
+  --pun-soft: #f7f6fb;
+  --pun-violet: #6a4cff;
+  --pun-violet-dark: #4b2fe0;
+  --pun-violet-tint: #f0edff;
+  --pun-coral: #ff5b3a;
+  --pun-yellow: #ffc22e;
+  --pun-night: #1b1630;
+
+  --vp-font-family-base: 'Inter', system-ui, sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --vp-c-text-1: var(--pun-ink);
+  --vp-c-text-2: var(--pun-muted);
+  --vp-c-text-3: var(--pun-faint);
+  --vp-c-divider: var(--pun-line);
+  --vp-c-gutter: var(--pun-line);
+  --vp-c-bg-soft: var(--pun-soft);
+
+  --vp-c-brand-1: var(--pun-violet-dark);
+  --vp-c-brand-2: #2e1a9e;
+  --vp-c-brand-3: var(--pun-violet);
+  --vp-c-brand-soft: var(--pun-violet-tint);
+
+  --vp-button-brand-bg: var(--pun-violet);
+  --vp-button-brand-hover-bg: var(--pun-violet-dark);
+  --vp-button-brand-active-bg: var(--pun-violet-dark);
+
+  --vp-code-block-bg: var(--pun-night);
+  --vp-code-block-color: #ece9f7;
+  --vp-code-block-divider-color: #2d2748;
+  --vp-code-lang-color: #9a94b5;
+  --vp-code-copy-code-bg: #2d2748;
+  --vp-code-copy-code-hover-bg: #3a3360;
+  --vp-code-color: var(--pun-violet-dark);
+  --vp-code-bg: var(--pun-violet-tint);
+
+  --vp-custom-block-warning-bg: #fff4d6;
+  --vp-custom-block-warning-border: transparent;
+  --vp-custom-block-warning-text: #7a5300;
+}
+
+.VPNavBarTitle .title {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 26px;
+  letter-spacing: -0.5px;
+}
+
+.vp-doc h1,
+.home h1,
+.home h2 {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+}
+
+.vp-doc h1 {
+  font-size: 44px;
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+
+.vp-doc div[class*='language-'] {
+  border-radius: 14px;
+}
+
+/* Show the real characters of ->, >= and <-, not font ligatures. */
+code,
+pre {
+  font-variant-ligatures: none;
+  tab-size: 4;
+}
