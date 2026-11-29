@@ -23,6 +23,7 @@ with `PORT=8080 pun run examples/server.pun`.
 | `server.pun` | an HTTP server: lambda handlers, JSON with struct tags, a mutex |
 | `shapes.pun` | interfaces, embedding, `type` declarations, `sort.Interface` |
 | `typeswitch.pun` | type switches, `as` and `as?` |
+| `targets.pun` | literals and generic calls typed by their target, `array([...])` |
 | `concurrency.pun` | goroutines, channels, `select`, `defer`, a mutex and a WaitGroup |
 | `enums.pun` | enums, `switch` on members, Go typed constants as enums |
 | `generics.pun` | type parameters, constraints, type sets, generic structs |

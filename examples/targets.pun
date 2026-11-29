@@ -1,0 +1,36 @@
+# A literal takes its type from where it goes: a typed var, a struct field,
+# an assignment or a return. Write the type only when nothing gives it.
+
+struct Stats:
+    Values: slice[float64]
+    Tags: slice[str]
+
+struct Stack[T]:
+    items: slice[T]
+
+# NewStack has no argument to tell T, so T comes from the caller's target.
+func NewStack[T]() -> ref Stack[T]:
+    return ref Stack[T]()
+
+func (s: ref Stack[T]) Push(item: T):
+    s.items = append(s.items, item)
+
+func averages() -> slice[float64]:
+    return [1, 2.5]
+
+func main():
+    s := Stats(Values=[1, 2], Tags=[])
+    print(s.Values, len(s.Tags))
+    s.Values = []
+    print(len(s.Values), averages())
+
+    var halves: slice[float64] = [0.5 for _ in range(3)]
+    print(halves)
+
+    var names: ref Stack[str] = NewStack()
+    names.Push("ann")
+    print(names.items)
+
+    # array counts its elements: this is array[int, 3].
+    sizes := array([1, 2, 3])
+    print(sizes, len(sizes))

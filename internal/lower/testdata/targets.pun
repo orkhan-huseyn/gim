@@ -1,0 +1,29 @@
+# Literals, comprehensions and generic calls take the type of their target.
+struct Stats:
+    Values: slice[float64]
+    Names: dict[str, slice[str]]
+
+struct Stack[T]:
+    items: slice[T]
+
+func NewStack[T]() -> ref Stack[T]:
+    return ref Stack[T]()
+
+func defaults() -> (slice[float64], dict[str, int]):
+    return [1, 2], {}
+
+func names() -> ref Stack[str]:
+    return NewStack()
+
+func count(xs: slice[str]) -> int:
+    return len(xs)
+
+func main():
+    s := Stats(Values=[1, 2], Names={"a": []})
+    var halves: slice[float64] = [0.5 for _ in range(2)]
+    var all: slice[any] = [n for n in range(3)]
+    var ints: ref Stack[int] = NewStack()
+    s.Values = []
+    a := array([1, 2, 3])
+    print(s, halves, all, ints, names(), count([]), a)
+    print(defaults())
