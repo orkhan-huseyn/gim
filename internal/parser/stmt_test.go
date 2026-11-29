@@ -30,7 +30,7 @@ func TestStmt(t *testing.T) {
 		{"x := 1", "(:= x 1)"},
 		{"a, b = b, a", "(= (a b) (b a))"},
 		{"x += 1", "(+= x 1)"},
-		{"x //= 2", "(//= x 2)"},
+		{"x /= 2", "(/= x 2)"},
 		{"xs[0] = 1", "(= (index xs 0) 1)"},
 		{"p.X = 1", "(= (. p X) 1)"},
 		{"n, err := f()", "(:= (n err) (call f))"},
@@ -127,7 +127,7 @@ func TotalArea(*shapes: Shape) -> float64:
     return 0.0
 
 func divmod(a, b: int) -> (int, int):
-    return a // b, a % b
+    return a / b, a % b
 
 struct Node:
     Next: ref Node
@@ -187,7 +187,7 @@ func g():
 (struct Point (Base) (field X float64) (field Y float64) (field Name str (= json "name,omitempty") (= db "name")))
 (struct Empty ())
 (func TotalArea ((* shapes Shape)) (float64) (block (return 0.0)))
-(func divmod ((a int) (b int)) (int int) (block (return (// a b) (% a b))))
+(func divmod ((a int) (b int)) (int int) (block (return (/ a b) (% a b))))
 (struct Node () (field Next (ref Node)))
 (method ((r (ref Rect))) Scale ((f float64)) () (block (*= (. r W) f)))
 (method ((n (. pkg Node))) Get () ((ref (ref int))) (block (return nil)))

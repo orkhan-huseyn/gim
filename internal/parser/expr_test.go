@@ -25,7 +25,7 @@ func TestExpr(t *testing.T) {
 		{"a + b * c", "(+ a (* b c))"},
 		{"a * b + c", "(+ (* a b) c)"},
 		{"a - b - c", "(- (- a b) c)"},
-		{"a // b % c", "(% (// a b) c)"},
+		{"a / b % c", "(% (/ a b) c)"},
 		{"a | b ^ c & d", "(| a (^ b (& c d)))"},
 		{"x as int + 1", "(+ (as x int) 1)"},
 		{"a * b as T", "(* a (as b T))"},

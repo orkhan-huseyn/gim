@@ -95,15 +95,15 @@ nil
 ### 1.6 Operators and punctuation
 
 ```
-+    -    *    /    //   %    &    |    ^    <<   >>   &^
-+=   -=   *=   /=   //=  %=   &=   |=   ^=   <<=  >>=  &^=
++    -    *    /    %    &    |    ^    <<   >>   &^
++=   -=   *=   /=   %=   &=   |=   ^=   <<=  >>=  &^=
 ==   !=   <    <=   >    >=   =    :=   ->   <-   @
 (    )    [    ]    {    }    ,    :    .    ?    ~
 ```
 
 `?` appears only in `as?`, and `~` only in type sets (§3).
 `<-` sends to and receives from a channel (§5, §6). The lexer uses the longest match. For example,
-`//=` is one token.
+`<<=` is one token.
 
 ### 1.7 Literals
 - **Integers:** Go syntax. Decimal, `0x`, `0o` and `0b`, with `_` between
@@ -386,8 +386,8 @@ ExprStmt     = Expression .
 ShortVarDecl = ExpressionList ":=" ExpressionList .
 Assignment   = ExpressionList "=" ExpressionList .
 AugAssignment = Expression AugOp Expression .
-AugOp        = "+=" | "-=" | "*=" | "/=" | "//=" | "%=" | "&=" | "|="
-             | "^=" | "<<=" | ">>=" | "&^=" .
+AugOp        = "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^="
+             | "<<=" | ">>=" | "&^=" .
 ReturnStmt   = "return" [ ExpressionList ] .
 BreakStmt    = "break" [ identifier ] .
 ContinueStmt = "continue" [ identifier ] .
@@ -468,7 +468,7 @@ parentheses where Go has a different order.
 | 8 | `&` `&^` | left |
 | 9 | `<<` `>>` | left |
 | 10 | `+` `-` | left |
-| 11 | `*` `/` `//` `%` | left |
+| 11 | `*` `/` `%` | left |
 | 12 | `as` `as?` | left |
 | 13 | `-` `+` `^` `ref` `deref` `<-` (unary) | — |
 | 14 | `.x` `[i]` `(args)` | left |

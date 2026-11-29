@@ -32,7 +32,7 @@ func add(a, b: int) -> int:
     return a + b
 
 func divmod(a, b: int) -> (int, int):
-    return a // b, a % b
+    return a / b, a % b
 
 func sum(*nums: int) -> int:     # variadic
     total := 0
@@ -58,7 +58,7 @@ for i in range(3):
     print(i)
 
 while n > 1:
-    n = n // 2
+    n = n / 2
 
 switch day:
     case 6 | 7:

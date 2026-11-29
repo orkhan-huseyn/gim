@@ -44,7 +44,7 @@ func TestTokens(t *testing.T) {
 		{"", "EOF"},
 		{"x := 1\n", "x := 1 NL EOF"},
 		{"x", "x NL EOF"},
-		{"a //= b &^ c <<= d -> e\n", "a //= b &^ c <<= d -> e NL EOF"},
+		{"a /= b &^ c <<= d -> e\n", "a /= b &^ c <<= d -> e NL EOF"},
 		{"a<=b>=c!=d==e\n", "a <= b >= c != d == e NL EOF"},
 		{"f(x -> x * 2)\n", "f ( x -> x * 2 ) NL EOF"},
 		{`{"a": 1}` + "\n", `{ "a" : 1 } NL EOF`},

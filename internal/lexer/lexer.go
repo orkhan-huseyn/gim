@@ -69,7 +69,7 @@ var keywords = func() map[string]bool {
 }()
 
 // ops lists the operators, longest first, for longest-match scanning.
-var ops = strings.Fields(`//= <<= >>= &^= // << >> &^ += -= *= /= %= &= |= ^= == != <= >= := -> <-
+var ops = strings.Fields(`<<= >>= &^= << >> &^ += -= *= /= %= &= |= ^= == != <= >= := -> <-
 	+ - * / % & | ^ < > = ( ) [ ] { } , : . @ ? ~`)
 
 // mode is a block mode (open == 0) or a bracket mode (open is the bracket).

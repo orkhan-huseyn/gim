@@ -62,7 +62,6 @@ func TestExprs(t *testing.T) {
 		{"a + b * c", "a + (b * c)"},
 		{"(a + b) * c", "(a + b) * c"},
 		{"a and not b or c", "(a && (!b)) || c"},
-		{"a // b", "a / b"},
 		{"p is nil", "p == nil"},
 		{"p is not nil", "p != nil"},
 		{"true", "true"},

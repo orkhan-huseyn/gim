@@ -26,7 +26,6 @@ var goTokens = func() map[string]token.Token {
 		m[t.String()] = t
 	}
 	m["and"], m["or"], m["not"] = token.LAND, token.LOR, token.NOT
-	m["//"], m["//="] = token.QUO, token.QUO_ASSIGN
 	m["is"], m["is not"] = token.EQL, token.NEQ
 	return m
 }()

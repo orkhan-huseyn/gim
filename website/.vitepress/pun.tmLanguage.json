@@ -145,7 +145,7 @@
     "operator": {
       "patterns": [
         { "name": "keyword.operator.arrow.pun", "match": "->|<-" },
-        { "name": "keyword.operator.pun", "match": ":=|//=?|&\\^=?|<<=?|>>=?|[-+*/%&|^=!<>]=?|~" }
+        { "name": "keyword.operator.pun", "match": ":=|&\\^=?|<<=?|>>=?|[-+*/%&|^=!<>]=?|~" }
       ]
     }
   }
