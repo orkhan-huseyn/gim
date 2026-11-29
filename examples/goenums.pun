@@ -1,4 +1,4 @@
-# Go has no enums. It uses typed constants, usually made with iota. Gim
+# Go has no enums. It uses typed constants, usually made with iota. Pun
 # treats them as enums: time.Weekday.Monday is Go's time.Monday.
 
 import "go/token" as token
@@ -20,7 +20,7 @@ func isWeekend(d: time.Weekday) -> bool:
     return d == time.Weekday.Saturday or d == time.Weekday.Sunday
 
 func main():
-    for v in list[any]([1, "gim", [1, 2], 2.5]):
+    for v in list[any]([1, "pun", [1, 2], 2.5]):
         print(v, "is", kindOf(v))
 
     # values() lists the members, sorted by value.

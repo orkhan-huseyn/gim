@@ -28,7 +28,7 @@ func describe(v: any) -> str:
             return fmt.Sprintf("a %T", x)
 
 func main():
-    values := list[any]([nil, 42, "gim", Square(3), fmt.Errorf("oops"), 2.5])
+    values := list[any]([nil, 42, "pun", Square(3), fmt.Errorf("oops"), 2.5])
     for v in values:
         print(describe(v))
 

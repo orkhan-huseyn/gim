@@ -1,8 +1,8 @@
-# Gim
+# Pun
 
-Gim is Go, made more readable and simpler to write. It compiles to Go, so
-Gim programs run at the speed of Go, use the Go toolchain, and can import
-any Go package. Go code can import Gim packages too.
+Pun is Go, made more readable and simpler to write. It compiles to Go, so
+Pun programs run at the speed of Go, use the Go toolchain, and can import
+any Go package. Go code can import Pun packages too.
 
 ```
 import cmp, slices, net.http
@@ -23,24 +23,24 @@ func main():
 
 ## Install
 
-Gim needs Go 1.23 or later.
+Pun needs Go 1.23 or later.
 
 ```bash
-go install github.com/orkhan-huseyn/gim/cmd/gim@latest
+go install github.com/orkhan-huseyn/pun/cmd/pun@latest
 ```
 
 ## Use
 
 ```bash
-gim run examples/hello.gim
+pun run examples/hello.pun
 ```
 
 ```bash
-gim build myapp/
+pun build myapp/
 ```
 
 ```bash
-gim test ./...
+pun test ./...
 ```
 
 ## Learn more
@@ -48,7 +48,7 @@ gim test ./...
 - [examples/](examples/) has small programs, one feature each.
 - [docs/grammar.md](docs/grammar.md) is the full syntax.
 
-Gim is young and changes often.
+Pun is young and changes often.
 
 ## License
 

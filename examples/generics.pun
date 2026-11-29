@@ -51,7 +51,7 @@ type Celsius float64
 
 func main():
     print(Sum([1, 2, 3]), Sum([1.5, 2.5]), Sum(list[Celsius]([20, 1.5])))
-    print(Max(3, 7), Max("go", "gim"), Max[float64](2, 2.5))
+    print(Max(3, 7), Max("go", "pun"), Max[float64](2, 2.5))
 
     upper := func(s: str) -> str:
         return strings.ToUpper(s)

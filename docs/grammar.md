@@ -1,4 +1,4 @@
-# Gim grammar (Phase 1)
+# Pun grammar (Phase 1)
 
 This document defines the syntax that the Phase 1 lexer and parser accept.
 
@@ -22,7 +22,7 @@ type switches and assertions, channels, `go`, `defer`, `select`, `goto`,
 
 ### 1.2 Lines and indentation
 - The lexer makes a `newline` token at the end of each logical line.
-- Indentation uses spaces only. A tab in indentation is an error. `gim fmt`
+- Indentation uses spaces only. A tab in indentation is an error. `pun fmt`
   uses 4 spaces.
 - The lexer keeps a stack of indentation widths. When a line is more indented
   than the top of the stack, the lexer makes an `indent` token. When a line is
@@ -152,29 +152,29 @@ TopLevelDecl = FuncDecl | StructDecl | InterfaceDecl | EnumDecl | TypeDecl newli
 
 ### Packages and modules
 
-- A package is a directory. All `.gim` and `.go` files in it are one
+- A package is a directory. All `.pun` and `.go` files in it are one
   package. A file has no `package` line: the package name is the directory
   name (with `-` and `.` changed to `_`), or `main` if a file declares
   `func main`.
-- A module is a directory tree with a `gim.mod` file at its root. `gim.mod`
+- A module is a directory tree with a `pun.mod` file at its root. `pun.mod`
   has the syntax of Go's `go.mod`: `module`, `go`, `require` and the other
-  directives. `gim.sum` is its `go.sum`.
+  directives. `pun.sum` is its `go.sum`.
 - A package of the module is imported with its full path:
   `import "example.com/app/store" as store`. Packages cannot import each
   other in a cycle.
-- `.go` files in a module are part of the build. A `.go` file in a Gim
+- `.go` files in a module are part of the build. A `.go` file in a Pun
   package belongs to that package, so generated code (for example protobuf)
-  can stay in Go. Gim and Go packages of a module import each other freely.
+  can stay in Go. Pun and Go packages of a module import each other freely.
 - Requirements are Go modules. The build adds missing checksums and
-  requirements to `gim.sum` and `gim.mod`, as `go build -mod=mod` does.
+  requirements to `pun.sum` and `pun.mod`, as `go build -mod=mod` does.
 - Directories whose names start with `.` or `_`, and `testdata` directories,
   are not packages, as in Go.
-- Tests are `_test.gim` and `_test.go` files. A `_test.gim` file is in the
+- Tests are `_test.pun` and `_test.go` files. A `_test.pun` file is in the
   package that it tests, and declares `func TestX(t: ref testing.T):`.
-  `gim test dir` runs the tests of a package and `gim test ./...` the tests
+  `pun test dir` runs the tests of a package and `pun test ./...` the tests
   of every package of the module; flags after the package go to `go test`.
-  A failing test shows its `.gim` line.
-- A `.gim` file outside a module is built alone and can import only the
+  A failing test shows its `.pun` line.
+- A `.pun` file outside a module is built alone and can import only the
   standard library.
 
 ---
@@ -234,7 +234,7 @@ ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
   interfaces. An interface with no methods of its own has one `pass` line.
 - `type Celsius float64` declares a new type and `type ID = str` an alias, as
   in Go. A `TypeDecl` is also a statement, for a local type.
-- `enum Color:` declares the type `Color` and one constant per member. Gim
+- `enum Color:` declares the type `Color` and one constant per member. Pun
   has no `iota`: an enum replaces it. See *Enums* below.
 - **Generics.** `func Max[T: cmp.Ordered](a: T, b: T) -> T:` declares a
   type parameter `T` with the constraint `cmp.Ordered`. `[T]` alone means
@@ -244,7 +244,7 @@ ConstDecl  = "const" identifier [ ":" Type ] "=" Expression .
   as in Go.
 - A constraint is a named type or a `TypeSet`, never an inline interface:
   Go's `[T interface{ String() string }]` is `[T: fmt.Stringer]`, or a named
-  `interface` declared once. Gim prefers readable code to one-liners.
+  `interface` declared once. Pun prefers readable code to one-liners.
 - A `TypeSet` line in an interface, such as `~int | ~float64`, limits the
   types that satisfy it, as in Go. `~T` means any type whose underlying type
   is `T`. `~` is valid only in a type set.
@@ -275,7 +275,7 @@ enum Level(str):
   one more than the member before it.
 - A member is used as `Color.Red`. It is the Go constant `Color_Red` of type
   `Color`, so Go code can use it too. This is the one place where the
-  compiler makes a name; all other Gim names are the Go names.
+  compiler makes a name; all other Pun names are the Go names.
 - The compiler also makes a `String()` method that returns the member name
   (`"Red"`), and `Color.values()`, a list of all members in declaration order.
 - `switch` works on enums as on any other value. Values that are not members
@@ -317,13 +317,13 @@ func (c Color) String() string { ... } // "Red", "Green", "Blue", or "Color(7)"
 #### Enums from Go packages
 
 Go has no enums. It uses typed constants, usually with `iota`:
-`time.Monday` is a constant of type `time.Weekday`. Gim treats these as
+`time.Monday` is a constant of type `time.Weekday`. Pun treats these as
 enums:
 
 - The members of a Go type `T` are the exported constants of type `T` in
   the package that declares `T`. `time.Weekday.Monday` is `time.Monday`.
-- A Go constant named `T_X`, as Gim makes them, is the member `X`. So
-  `colors.Color.Red` works for an enum in another Gim package.
+- A Go constant named `T_X`, as Pun makes them, is the member `X`. So
+  `colors.Color.Red` works for an enum in another Pun package.
 - `time.Weekday.values()` lists the members, sorted by value. Go export data
   does not keep the declaration order.
 - The plain Go name still works: `time.Monday` is an ordinary constant. The
@@ -356,7 +356,7 @@ ParamType = [ "*" ] Type .
   Go's `string` and `char` is Go's `rune`; `str(x)` and `char(x)` convert.
 - `Empty` is the empty struct, Go's `struct{}`, and `Empty()` is its value
   `struct{}{}`: `make(Channel[Empty])`, `dict[str, Empty]()`. A package can
-  declare its own type named `Empty`. Gim has no other inline struct types:
+  declare its own type named `Empty`. Pun has no other inline struct types:
   a struct with fields is declared with a name.
 - Any other type name with type arguments is a generic type: `Stack[int]`,
   `Pair[str, int]`. `Stack[int]()` and `Pair[str, int](Key="a")` are struct
@@ -637,4 +637,4 @@ FuncLit = "func" Signature Block .
 1. **Chars.** Settled: `'a'` is a `char` (Go's `rune`), and strings use `"`.
 2. **Conditional expression.** `a if c else b`. Go has no equivalent.
    Should Phase 1 include it?
-3. **Named results.** Gim has none. Results are only types.
+3. **Named results.** Pun has none. Results are only types.

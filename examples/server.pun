@@ -1,5 +1,5 @@
 # An HTTP server. Run it, then try:
-#   curl localhost:8080/hello/gim
+#   curl localhost:8080/hello/pun
 #   curl localhost:8080/count
 #   curl localhost:8080/info
 
@@ -37,7 +37,7 @@ func main():
     mux.HandleFunc("GET /count", counter.Handle)
     mux.HandleFunc("GET /info", (w, r) ->
         w.Header().Set("Content-Type", "application/json")
-        json.NewEncoder(w).Encode(Info(Name="gim", Routes=["/hello/{name}", "/count", "/info"]))
+        json.NewEncoder(w).Encode(Info(Name="pun", Routes=["/hello/{name}", "/count", "/info"]))
     )
 
     print("listening on :" + port)
