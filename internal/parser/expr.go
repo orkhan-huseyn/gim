@@ -3,8 +3,8 @@ package parser
 import (
 	"strings"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
-	"github.com/orkhan-huseyn/gim/internal/lexer"
+	"github.com/orkhan-huseyn/pun/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/lexer"
 )
 
 // Binary precedence levels, lowest first (docs/grammar.md §6.1). The "not"

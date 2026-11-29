@@ -1,6 +1,6 @@
-// Package build compiles Gim files to Go and runs the Go toolchain on them.
+// Package build compiles Pun files to Go and runs the Go toolchain on them.
 // Generated files live in the user cache directory, so the source directory
-// stays clean. Files in a directory tree with a gim.mod are built as a module
+// stays clean. Files in a directory tree with a pun.mod are built as a module
 // (module.go); other files are built alone and can import only the standard
 // library.
 package build
@@ -18,14 +18,14 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
-	"github.com/orkhan-huseyn/gim/internal/lexer"
-	"github.com/orkhan-huseyn/gim/internal/lower"
-	"github.com/orkhan-huseyn/gim/internal/parser"
+	"github.com/orkhan-huseyn/pun/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/lexer"
+	"github.com/orkhan-huseyn/pun/internal/lower"
+	"github.com/orkhan-huseyn/pun/internal/parser"
 )
 
-// cacheDir returns the directory for the generated Go files of the Gim
-// files in dir: <user cache>/gim/<hash of dir>.
+// cacheDir returns the directory for the generated Go files of the Pun
+// files in dir: <user cache>/pun/<hash of dir>.
 func cacheDir(dir string) (string, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -36,14 +36,14 @@ func cacheDir(dir string) (string, error) {
 		base = os.TempDir()
 	}
 	sum := sha256.Sum256([]byte(abs))
-	return filepath.Join(base, "gim", hex.EncodeToString(sum[:8])), nil
+	return filepath.Join(base, "pun", hex.EncodeToString(sum[:8])), nil
 }
 
 // Prepare lowers files into their cache directory and returns it with the
 // generated .go files. All files must be in one directory.
 func Prepare(files []string) (cache string, goFiles []string, err error) {
 	if len(files) == 0 {
-		return "", nil, errors.New("no .gim files")
+		return "", nil, errors.New("no .pun files")
 	}
 	dir := filepath.Dir(files[0])
 	if cache, err = cacheDir(dir); err != nil {
@@ -88,7 +88,7 @@ func Prepare(files []string) (cache string, goFiles []string, err error) {
 		return "", nil, err
 	}
 	for i, f := range files {
-		name := strings.TrimSuffix(filepath.Base(f), ".gim") + ".go"
+		name := strings.TrimSuffix(filepath.Base(f), ".pun") + ".go"
 		if err := os.WriteFile(filepath.Join(cache, name), goSrcs[i], 0o644); err != nil {
 			return "", nil, err
 		}
@@ -101,7 +101,7 @@ func Prepare(files []string) (cache string, goFiles []string, err error) {
 // package of the directory of files.
 func Build(files []string, out string, stderr io.Writer) error {
 	if len(files) == 0 {
-		return errors.New("no .gim files")
+		return errors.New("no .pun files")
 	}
 	abs, err := filepath.Abs(out)
 	if err != nil {
@@ -145,13 +145,13 @@ func Build(files []string, out string, stderr io.Writer) error {
 // program's exit code.
 func Run(files, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	if len(files) == 0 {
-		return 1, errors.New("no .gim files")
+		return 1, errors.New("no .pun files")
 	}
 	cache, err := cacheDir(filepath.Dir(files[0]))
 	if err != nil {
 		return 1, err
 	}
-	bin := filepath.Join(cache+"-bin", "gim-run")
+	bin := filepath.Join(cache+"-bin", "pun-run")
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
@@ -176,7 +176,7 @@ func Run(files, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, 
 
 // Test runs go test on the package in dir, with flags after the package.
 // In a module, "dir/..." tests every package below dir. Test files are
-// _test.gim and _test.go files; a _test.gim file is in the package it tests.
+// _test.pun and _test.go files; a _test.pun file is in the package it tests.
 // The output of go test goes to stdout. Test returns its exit code.
 func Test(dir string, flags []string, stdout io.Writer) (int, error) {
 	recursive := strings.HasSuffix(filepath.ToSlash(dir), "/...") || dir == "..."
@@ -204,9 +204,9 @@ func Test(dir string, flags []string, stdout io.Writer) (int, error) {
 		return exitCode(err)
 	}
 	if recursive {
-		return 1, errors.New("dir/... needs a module: add a gim.mod")
+		return 1, errors.New("dir/... needs a module: add a pun.mod")
 	}
-	files, _ := filepath.Glob(filepath.Join(dir, "*.gim"))
+	files, _ := filepath.Glob(filepath.Join(dir, "*.pun"))
 	cache, goFiles, err := Prepare(files)
 	if err != nil {
 		return 1, err
@@ -233,7 +233,7 @@ func exitCode(err error) (int, error) {
 
 var pkgHeader = regexp.MustCompile(`(?m)^# .*\n`)
 
-// cleanErrors makes go build messages read as Gim messages. Go names a file
+// cleanErrors makes go build messages read as Pun messages. Go names a file
 // relative to the cache directory or by its absolute path, whichever is
 // shorter. Both forms become a path relative to the current directory (or
 // stay absolute when srcDir is outside it). "# package" lines are dropped.

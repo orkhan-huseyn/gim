@@ -16,35 +16,35 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
-	"github.com/orkhan-huseyn/gim/internal/lexer"
-	"github.com/orkhan-huseyn/gim/internal/lower"
-	"github.com/orkhan-huseyn/gim/internal/parser"
+	"github.com/orkhan-huseyn/pun/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/lexer"
+	"github.com/orkhan-huseyn/pun/internal/lower"
+	"github.com/orkhan-huseyn/pun/internal/parser"
 )
 
-// A module is a directory tree with a gim.mod file at its root. gim.mod has
-// the syntax of go.mod. Each directory with .gim files is a package. The
-// build mirrors the module in the cache directory, with gim.mod as go.mod,
+// A module is a directory tree with a pun.mod file at its root. pun.mod has
+// the syntax of go.mod. Each directory with .pun files is a package. The
+// build mirrors the module in the cache directory, with pun.mod as go.mod,
 // and runs the Go toolchain there.
 type module struct {
-	root  string // absolute directory of gim.mod
+	root  string // absolute directory of pun.mod
 	path  string // module path
 	cache string
 }
 
 // findModule returns the module that holds dir, or nil if no parent
-// directory has a gim.mod.
+// directory has a pun.mod.
 func findModule(dir string) (*module, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return nil, err
 	}
 	for d := abs; ; d = filepath.Dir(d) {
-		data, err := os.ReadFile(filepath.Join(d, "gim.mod"))
+		data, err := os.ReadFile(filepath.Join(d, "pun.mod"))
 		if err == nil {
 			m := &module{root: d}
 			if m.path = modulePath(data); m.path == "" {
-				return nil, fmt.Errorf("%s: no module line", filepath.Join(d, "gim.mod"))
+				return nil, fmt.Errorf("%s: no module line", filepath.Join(d, "pun.mod"))
 			}
 			if m.cache, err = cacheDir(d); err != nil {
 				return nil, err
@@ -57,8 +57,8 @@ func findModule(dir string) (*module, error) {
 	}
 }
 
-func modulePath(gimMod []byte) string {
-	sc := bufio.NewScanner(bytes.NewReader(gimMod))
+func modulePath(punMod []byte) string {
+	sc := bufio.NewScanner(bytes.NewReader(punMod))
 	for sc.Scan() {
 		if f := strings.Fields(sc.Text()); len(f) == 2 && f[0] == "module" {
 			return strings.Trim(f[1], `"`)
@@ -67,7 +67,7 @@ func modulePath(gimMod []byte) string {
 	return ""
 }
 
-// pkg is a Gim package of the module.
+// pkg is a Pun package of the module.
 type pkg struct {
 	rel   string // directory relative to the module root, "." for the root
 	files []string
@@ -94,7 +94,7 @@ func (m *module) name(p *pkg) string {
 	return strings.NewReplacer("-", "_", ".", "_").Replace(path.Base(m.importPath(p)))
 }
 
-// packages parses the Gim packages of the module. Directories whose names
+// packages parses the Pun packages of the module. Directories whose names
 // start with "." or "_", and testdata directories, are skipped, as in Go.
 func (m *module) packages() ([]*pkg, error) {
 	byDir := map[string]*pkg{}
@@ -109,7 +109,7 @@ func (m *module) packages() ([]*pkg, error) {
 			}
 			return nil
 		}
-		if !strings.HasSuffix(name, ".gim") {
+		if !strings.HasSuffix(name, ".pun") {
 			return nil
 		}
 		rel, _ := filepath.Rel(m.root, filepath.Dir(p))
@@ -185,19 +185,19 @@ func (m *module) order(pkgs []*pkg) ([]*pkg, error) {
 }
 
 // prepare writes the module to the cache directory: go.mod and go.sum from
-// gim.mod and gim.sum, every .go file as it is, and the lowered Gim packages.
+// pun.mod and pun.sum, every .go file as it is, and the lowered Pun packages.
 func (m *module) prepare() error {
 	if err := os.RemoveAll(m.cache); err != nil {
 		return err
 	}
-	if err := copyFile(filepath.Join(m.root, "gim.mod"), filepath.Join(m.cache, "go.mod")); err != nil {
+	if err := copyFile(filepath.Join(m.root, "pun.mod"), filepath.Join(m.cache, "go.mod")); err != nil {
 		return err
 	}
-	if err := copyFile(filepath.Join(m.root, "gim.sum"), filepath.Join(m.cache, "go.sum")); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := copyFile(filepath.Join(m.root, "pun.sum"), filepath.Join(m.cache, "go.sum")); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	// .go files are copied first, so Gim packages can import Go packages of
-	// the module, and a .go file in a Gim package is part of that package.
+	// .go files are copied first, so Pun packages can import Go packages of
+	// the module, and a .go file in a Pun package is part of that package.
 	err := filepath.WalkDir(m.root, func(p string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".go") {
 			return err
@@ -232,7 +232,7 @@ func (m *module) prepare() error {
 			return relError(err)
 		}
 		for i, f := range p.files {
-			out := filepath.Join(m.cache, p.rel, strings.TrimSuffix(filepath.Base(f), ".gim")+".go")
+			out := filepath.Join(m.cache, p.rel, strings.TrimSuffix(filepath.Base(f), ".pun")+".go")
 			if _, err := os.Stat(out); err == nil {
 				return fmt.Errorf("%s: a .go file of the same name exists", f)
 			}
@@ -266,7 +266,7 @@ func (m *module) pattern(dir string, recursive bool) (string, error) {
 }
 
 // goCmd runs go with args, then the package pattern and then more, in the
-// cache directory, and returns its output. Afterwards gim.mod and gim.sum
+// cache directory, and returns its output. Afterwards pun.mod and pun.sum
 // get the changes that go made to go.mod and go.sum, such as new
 // requirements and checksums.
 func (m *module) goCmd(args []string, pattern string, more ...string) ([]byte, error) {
@@ -274,7 +274,7 @@ func (m *module) goCmd(args []string, pattern string, more ...string) ([]byte, e
 	cmd := exec.Command("go", args...)
 	cmd.Dir = m.cache
 	msgs, runErr := cmd.CombinedOutput()
-	for _, f := range [][2]string{{"go.mod", "gim.mod"}, {"go.sum", "gim.sum"}} {
+	for _, f := range [][2]string{{"go.mod", "pun.mod"}, {"go.sum", "pun.sum"}} {
 		if err := syncBack(filepath.Join(m.cache, f[0]), filepath.Join(m.root, f[1])); err != nil {
 			return msgs, err
 		}
@@ -308,7 +308,7 @@ func copyFile(from, to string) error {
 	return os.WriteFile(to, data, 0o644)
 }
 
-// relError writes the file of a Gim error relative to the current directory.
+// relError writes the file of a Pun error relative to the current directory.
 func relError(err error) error {
 	var e *lexer.Error
 	if errors.As(err, &e) {

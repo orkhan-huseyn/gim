@@ -3,8 +3,8 @@ package parser
 import (
 	"strings"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
-	"github.com/orkhan-huseyn/gim/internal/lexer"
+	"github.com/orkhan-huseyn/pun/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/lexer"
 )
 
 // fstring parses the token of f"..." or e"...": literal text, {Expression}

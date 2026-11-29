@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
-	"github.com/orkhan-huseyn/gim/internal/lexer"
+	"github.com/orkhan-huseyn/pun/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/lexer"
 )
 
 // block lowers statements. Each one is preceded by a line marker (see marker).
@@ -197,7 +197,7 @@ func (l *lowerer) forStmt(s *ast.ForStmt) goast.Stmt {
 	}
 	// Pass 2 picks key or value from the type of the iterated value: for
 	// x in xs gives the elements of a list but the keys of a dict.
-	return &goast.RangeStmt{Key: id("_"), Value: t0, Tok: token.DEFINE, X: placeholder("__gim_iter", l.expr(s.Iter)), Body: body}
+	return &goast.RangeStmt{Key: id("_"), Value: t0, Tok: token.DEFINE, X: placeholder("__pun_iter", l.expr(s.Iter)), Body: body}
 }
 
 func (l *lowerer) exprs(xs []ast.Expr) []goast.Expr {
@@ -208,7 +208,7 @@ func (l *lowerer) exprs(xs []ast.Expr) []goast.Expr {
 	return out
 }
 
-// paren wraps operators in parentheses. The Gim tree already has the right
+// paren wraps operators in parentheses. The Pun tree already has the right
 // grouping, and go/printer does not add parentheses itself.
 func paren(x goast.Expr) goast.Expr {
 	switch x.(type) {
@@ -293,12 +293,12 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		if len(x.Elts) == 0 {
 			l.errorf(x, "an empty list needs a type, for example list[int]()")
 		}
-		return placeholder("__gim_list", l.exprs(x.Elts)...)
+		return placeholder("__pun_list", l.exprs(x.Elts)...)
 	case *ast.DictLit:
 		if len(x.Keys) == 0 {
 			l.errorf(x, "an empty dict needs a type, for example dict[str, int]()")
 		}
-		return placeholder("__gim_dict", placeholder("__gim_list", l.exprs(x.Keys)...), placeholder("__gim_list", l.exprs(x.Values)...))
+		return placeholder("__pun_dict", placeholder("__pun_list", l.exprs(x.Keys)...), placeholder("__pun_list", l.exprs(x.Values)...))
 	}
 	l.errorf(x, "%s is not supported yet", nodeName(x))
 	return nil

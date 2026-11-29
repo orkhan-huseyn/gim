@@ -1,7 +1,7 @@
 package parser
 
 import (
-	"github.com/orkhan-huseyn/gim/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/ast"
 )
 
 func (p *parser) listLit() ast.Expr {

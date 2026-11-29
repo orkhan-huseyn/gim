@@ -1,12 +1,12 @@
-// Package parser builds the Gim syntax tree from tokens. It is a
+// Package parser builds the Pun syntax tree from tokens. It is a
 // recursive-descent parser for docs/grammar.md.
 package parser
 
 import (
 	"fmt"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
-	"github.com/orkhan-huseyn/gim/internal/lexer"
+	"github.com/orkhan-huseyn/pun/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/lexer"
 )
 
 type parser struct {

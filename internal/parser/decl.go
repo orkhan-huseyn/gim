@@ -3,11 +3,11 @@ package parser
 import (
 	"strings"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
-	"github.com/orkhan-huseyn/gim/internal/lexer"
+	"github.com/orkhan-huseyn/pun/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/lexer"
 )
 
-// ParseFile parses a Gim source file. file is the name used in errors.
+// ParseFile parses a Pun source file. file is the name used in errors.
 func ParseFile(file string, src []byte) (f *ast.File, err error) {
 	p, err := newParser(file, src)
 	if err != nil {

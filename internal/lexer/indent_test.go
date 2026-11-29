@@ -68,15 +68,15 @@ func TestIndentation(t *testing.T) {
 
 func TestIndentationErrors(t *testing.T) {
 	cases := []struct{ src, want string }{
-		{"if a:\n  \tb\n", "t.gim:2:3: tab in indentation"},
-		{"a\n\t\nb\n", "t.gim:2:1: tab in indentation"},
-		{"if a:\n    if b:\n        c\n      d\n", "t.gim:4:7: unindent does not match"},
-		{"f(func():\n        a\n    b\n)\n", "t.gim:3:5: unindent does not match"},
-		{"m := {\"a\":\n    1}\n", "t.gim:2:6: unexpected }"},
-		{"f(func():\n    a\n", "t.gim:1:2: unclosed ("},
+		{"if a:\n  \tb\n", "t.pun:2:3: tab in indentation"},
+		{"a\n\t\nb\n", "t.pun:2:1: tab in indentation"},
+		{"if a:\n    if b:\n        c\n      d\n", "t.pun:4:7: unindent does not match"},
+		{"f(func():\n        a\n    b\n)\n", "t.pun:3:5: unindent does not match"},
+		{"m := {\"a\":\n    1}\n", "t.pun:2:6: unexpected }"},
+		{"f(func():\n    a\n", "t.pun:1:2: unclosed ("},
 	}
 	for _, c := range cases {
-		_, err := Lex("t.gim", []byte(c.src))
+		_, err := Lex("t.pun", []byte(c.src))
 		if err == nil || !strings.HasPrefix(err.Error(), c.want) {
 			t.Errorf("Lex(%q) error = %v, want prefix %q", c.src, err, c.want)
 		}

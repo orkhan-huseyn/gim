@@ -13,18 +13,18 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
-	"github.com/orkhan-huseyn/gim/internal/lexer"
+	"github.com/orkhan-huseyn/pun/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/lexer"
 )
 
 // placeholders declares the functions that pass 1 calls where it needs type
 // information. The file exists only for the type check; pass 2 replaces every
 // call. Each function returns its argument, so its argument gets a type.
 const placeholders = `
-func __gim_iter[T any](x T) T { return x }
-func __gim_list[T any](xs ...T) []T { return xs }
-func __gim_dict[K comparable, V any](k []K, v []V) map[K]V { return nil }
-func __gim_fmt(format string) string { return format }
+func __pun_iter[T any](x T) T { return x }
+func __pun_list[T any](xs ...T) []T { return xs }
+func __pun_dict[K comparable, V any](k []K, v []V) map[K]V { return nil }
+func __pun_fmt(format string) string { return format }
 `
 
 func placeholder(name string, args ...goast.Expr) goast.Expr {
@@ -52,7 +52,7 @@ type Config struct {
 }
 
 // Package lowers the files of one package to Go source: pass 1, a type check
-// with go/types, then pass 2. names are the .gim paths written in errors and
+// with go/types, then pass 2. names are the .pun paths written in errors and
 // //line comments.
 func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 	if cfg.Name == "" {
@@ -78,7 +78,7 @@ func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 		}
 		gofiles = append(gofiles, gf)
 	}
-	ph, err := parser.ParseFile(fset, "gim_placeholders.go", "package "+cfg.Name+"\n"+placeholders, 0)
+	ph, err := parser.ParseFile(fset, "pun_placeholders.go", "package "+cfg.Name+"\n"+placeholders, 0)
 	if err != nil {
 		panic(err)
 	}
@@ -145,7 +145,7 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 			return x
 		}
 		fn, _ := c.Fun.(*goast.Ident)
-		if fn == nil || fn.Name != "__gim_list" && fn.Name != "__gim_dict" {
+		if fn == nil || fn.Name != "__pun_list" && fn.Name != "__pun_dict" {
 			return x
 		}
 		t := info.TypeOf(c)
@@ -154,7 +154,7 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 			return x
 		}
 		cl := &goast.CompositeLit{Type: typeExpr(t, qualifier, c.Pos()), Lbrace: c.Lparen, Rbrace: c.Rparen}
-		if fn.Name == "__gim_list" {
+		if fn.Name == "__pun_list" {
 			cl.Elts = c.Args
 			return cl
 		}
@@ -202,9 +202,9 @@ func fileQualifier(f *goast.File, pkg *types.Package) types.Qualifier {
 	}
 }
 
-// rangeStmt removes the __gim_iter placeholder of a for loop.
+// rangeStmt removes the __pun_iter placeholder of a for loop.
 func rangeStmt(r *goast.RangeStmt, info *types.Info, fset *token.FileSet) error {
-	arg, ok := placeholderArg(r.X, "__gim_iter")
+	arg, ok := placeholderArg(r.X, "__pun_iter")
 	if !ok {
 		return nil
 	}

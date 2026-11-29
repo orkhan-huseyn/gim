@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/ast"
 )
 
 // parseBody parses src as the body of a function and formats its statements.
@@ -13,7 +13,7 @@ func parseBody(src string) (string, error) {
 	for i := range lines {
 		lines[i] = "    " + lines[i]
 	}
-	f, err := ParseFile("t.gim", []byte("func f():\n"+strings.Join(lines, "\n")+"\n"))
+	f, err := ParseFile("t.pun", []byte("func f():\n"+strings.Join(lines, "\n")+"\n"))
 	if err != nil {
 		return "", err
 	}
@@ -204,7 +204,7 @@ func g():
 (enum Color _ (Red _) (Green 5))
 (enum Level str (Info "info"))
 (func g () () (block (type Local int) (call print (call type x))))`
-	f, err := ParseFile("t.gim", []byte(src))
+	f, err := ParseFile("t.pun", []byte(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,32 +215,32 @@ func g():
 
 func TestFileErrors(t *testing.T) {
 	cases := []struct{ src, want string }{
-		{"func f():\n    if a: b\n", "t.gim:2:11: expected newline after ':'"},
-		{"func f():\nx\n", `t.gim:2:1: expected an indented block, found "x"`},
-		{"func f():\n    a\n        b\n", "t.gim:3:9: unexpected indent"},
-		{"func f():\n    a, b\n", "t.gim:2:9: expected := or =, found newline"},
-		{"func f():\n    a.b := 1\n", "t.gim:2:9: the left side of := must be names"},
-		{"func f():\n    a, b += 1, 2\n", "t.gim:2:10: += needs one target and one value"},
-		{"func f():\n    x := 1 2\n", `t.gim:2:12: expected newline, found "2"`},
-		{"x := 1\n", `t.gim:1:1: expected declaration, found "x"`},
-		{"func f():\n    pass\nimport fmt\n", "t.gim:3:1: imports must come before other declarations"},
-		{"struct P:\n    X: int @tag(\"x\")\n", `t.gim:2:17: write tags as key="value"`},
-		{"struct P:\n    X, Y: int @tag(json=\"x\")\n", "t.gim:2:15: a field with @tag cannot be in a group"},
-		{"struct P:\n    X: int @json(x=\"x\")\n", "t.gim:2:12: unknown field decorator @json"},
-		{"import \"\"\n", `t.gim:1:8: invalid import path ""`},
-		{"func f(a, *b: int):\n    pass\n", "t.gim:1:13: a variadic parameter cannot share a type"},
-		{"func f(a, b):\n    pass\n", `t.gim:1:12: expected :, found ")"`},
-		{"var a, b = 1, 2\n", "t.gim:1:10: a var with several names takes a type and no value"},
-		{"func f():\n    done:\n", "t.gim:3:1: label done needs a statement after it; use pass"},
-		{"func f():\n    goto\n", "t.gim:2:9: expected name, found newline"},
-		{"import fmt,\n", `t.gim:1:12: expected name, found newline`},
-		{"func f(x):\n    pass\n", `t.gim:1:9: expected :, found ")"`},
-		{"func (r) F():\n    pass\n", `t.gim:1:8: expected :, found ")"`},
-		{"func f():\n    switch x:\n        case _:\n            a\n", "t.gim:3:14: use default instead of case _"},
-		{"func (r: T):\n    pass\n", `t.gim:1:12: expected name, found ":"`},
+		{"func f():\n    if a: b\n", "t.pun:2:11: expected newline after ':'"},
+		{"func f():\nx\n", `t.pun:2:1: expected an indented block, found "x"`},
+		{"func f():\n    a\n        b\n", "t.pun:3:9: unexpected indent"},
+		{"func f():\n    a, b\n", "t.pun:2:9: expected := or =, found newline"},
+		{"func f():\n    a.b := 1\n", "t.pun:2:9: the left side of := must be names"},
+		{"func f():\n    a, b += 1, 2\n", "t.pun:2:10: += needs one target and one value"},
+		{"func f():\n    x := 1 2\n", `t.pun:2:12: expected newline, found "2"`},
+		{"x := 1\n", `t.pun:1:1: expected declaration, found "x"`},
+		{"func f():\n    pass\nimport fmt\n", "t.pun:3:1: imports must come before other declarations"},
+		{"struct P:\n    X: int @tag(\"x\")\n", `t.pun:2:17: write tags as key="value"`},
+		{"struct P:\n    X, Y: int @tag(json=\"x\")\n", "t.pun:2:15: a field with @tag cannot be in a group"},
+		{"struct P:\n    X: int @json(x=\"x\")\n", "t.pun:2:12: unknown field decorator @json"},
+		{"import \"\"\n", `t.pun:1:8: invalid import path ""`},
+		{"func f(a, *b: int):\n    pass\n", "t.pun:1:13: a variadic parameter cannot share a type"},
+		{"func f(a, b):\n    pass\n", `t.pun:1:12: expected :, found ")"`},
+		{"var a, b = 1, 2\n", "t.pun:1:10: a var with several names takes a type and no value"},
+		{"func f():\n    done:\n", "t.pun:3:1: label done needs a statement after it; use pass"},
+		{"func f():\n    goto\n", "t.pun:2:9: expected name, found newline"},
+		{"import fmt,\n", `t.pun:1:12: expected name, found newline`},
+		{"func f(x):\n    pass\n", `t.pun:1:9: expected :, found ")"`},
+		{"func (r) F():\n    pass\n", `t.pun:1:8: expected :, found ")"`},
+		{"func f():\n    switch x:\n        case _:\n            a\n", "t.pun:3:14: use default instead of case _"},
+		{"func (r: T):\n    pass\n", `t.pun:1:12: expected name, found ":"`},
 	}
 	for _, c := range cases {
-		_, err := ParseFile("t.gim", []byte(c.src))
+		_, err := ParseFile("t.pun", []byte(c.src))
 		if err == nil || !strings.HasPrefix(err.Error(), c.want) {
 			t.Errorf("ParseFile(%q) error = %v, want prefix %q", c.src, err, c.want)
 		}

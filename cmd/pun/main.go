@@ -1,4 +1,4 @@
-// Command gim compiles Gim source to Go and drives the Go toolchain.
+// Command pun compiles Pun source to Go and drives the Go toolchain.
 package main
 
 import (
@@ -9,19 +9,19 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/orkhan-huseyn/gim/internal/build"
+	"github.com/orkhan-huseyn/pun/internal/build"
 )
 
-const usage = `Usage: gim <command> [arguments]
+const usage = `Usage: pun <command> [arguments]
 
 Commands:
-  build   compile a program to a binary:  gim build [files.gim | dir]
-  run     compile and run a program:      gim run [files.gim | dir] [program args]
+  build   compile a program to a binary:  pun build [files.pun | dir]
+  run     compile and run a program:      pun run [files.pun | dir] [program args]
 
-In a directory tree with a gim.mod, gim builds the package of the directory
-as part of the module, and Gim packages can import each other.
-  test    run the tests of a package:   gim test [dir | dir/...] [go test flags]
-  fmt     format Gim source files
+In a directory tree with a pun.mod, pun builds the package of the directory
+as part of the module, and Pun packages can import each other.
+  test    run the tests of a package:   pun test [dir | dir/...] [go test flags]
+  fmt     format Pun source files
 `
 
 func main() {
@@ -40,11 +40,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "build", "run":
 		files, rest := splitFiles(args[1:])
 		if len(files) == 0 {
-			fmt.Fprintln(stderr, "gim: no .gim files")
+			fmt.Fprintln(stderr, "pun: no .pun files")
 			return 1
 		}
 		if args[0] == "build" {
-			out := strings.TrimSuffix(filepath.Base(files[0]), ".gim")
+			out := strings.TrimSuffix(filepath.Base(files[0]), ".pun")
 			if abs, err := filepath.Abs(filepath.Dir(files[0])); err == nil && fromDir(args[1:]) {
 				out = filepath.Base(abs)
 			}
@@ -73,20 +73,20 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		return code
 	case "fmt":
-		fmt.Fprintf(stderr, "gim %s: not implemented yet\n", args[0])
+		fmt.Fprintf(stderr, "pun %s: not implemented yet\n", args[0])
 		return 1
 	default:
-		fmt.Fprintf(stderr, "gim: unknown command %q\n\n%s", args[0], usage)
+		fmt.Fprintf(stderr, "pun: unknown command %q\n\n%s", args[0], usage)
 		return 2
 	}
 }
 
-// splitFiles returns the leading .gim arguments, or the .gim files of the
+// splitFiles returns the leading .pun arguments, or the .pun files of the
 // directory named by the first argument, or of the current directory, and
 // the remaining arguments.
 func splitFiles(args []string) (files, rest []string) {
 	n := 0
-	for n < len(args) && strings.HasSuffix(args[n], ".gim") {
+	for n < len(args) && strings.HasSuffix(args[n], ".pun") {
 		n++
 	}
 	if n > 0 {
@@ -96,9 +96,9 @@ func splitFiles(args []string) (files, rest []string) {
 	if len(args) > 0 && isDir(args[0]) {
 		dir, args = args[0], args[1:]
 	}
-	all, _ := filepath.Glob(filepath.Join(dir, "*.gim"))
+	all, _ := filepath.Glob(filepath.Join(dir, "*.pun"))
 	for _, f := range all {
-		if !strings.HasSuffix(f, "_test.gim") {
+		if !strings.HasSuffix(f, "_test.pun") {
 			files = append(files, f)
 		}
 	}
@@ -108,7 +108,7 @@ func splitFiles(args []string) (files, rest []string) {
 // fromDir reports whether the files of args come from a directory, so the
 // binary is named after the directory.
 func fromDir(args []string) bool {
-	return len(args) == 0 || !strings.HasSuffix(args[0], ".gim")
+	return len(args) == 0 || !strings.HasSuffix(args[0], ".pun")
 }
 
 func isDir(p string) bool {

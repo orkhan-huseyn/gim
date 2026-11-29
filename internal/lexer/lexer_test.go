@@ -28,7 +28,7 @@ func render(toks []Token) string {
 func checkTokens(t *testing.T, cases []struct{ src, want string }) {
 	t.Helper()
 	for _, c := range cases {
-		toks, err := Lex("t.gim", []byte(c.src))
+		toks, err := Lex("t.pun", []byte(c.src))
 		if err != nil {
 			t.Errorf("Lex(%q): %v", c.src, err)
 			continue
@@ -59,7 +59,7 @@ func TestKinds(t *testing.T) {
 	src := `x true 1_000 0x1F 0o17 0b1 0 1.5 1e3 .5 0x1p-2 "s\"q" 's' '\n' 'é' f"{x:.2f}" ` + "`t`" + ` + ünï`
 	want := []Kind{Ident, Keyword, Int, Int, Int, Int, Int, Float, Float, Float, Float,
 		String, Char, Char, Char, FString, String, Op, Ident, Newline, EOF}
-	toks, err := Lex("t.gim", []byte(src))
+	toks, err := Lex("t.pun", []byte(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestKinds(t *testing.T) {
 }
 
 func TestPositions(t *testing.T) {
-	toks, err := Lex("t.gim", []byte("if a:\n    bc\n"))
+	toks, err := Lex("t.pun", []byte("if a:\n    bc\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,26 +112,26 @@ func TestClosureBlocks(t *testing.T) {
 
 func TestErrors(t *testing.T) {
 	cases := []struct{ src, want string }{
-		{"if a:\n\tb\n", "t.gim:2:1: tab in indentation"},
-		{"if a:\n    b\n  c\n", "t.gim:3:3: unindent does not match"},
-		{"f(\n", "t.gim:1:2: unclosed ("},
-		{"f(]\n", "t.gim:1:3: unexpected ]"},
-		{"a)\n", "t.gim:1:2: unexpected )"},
-		{"\"abc\n", "t.gim:1:1: unterminated string"},
-		{"\"\"\"abc\"\"\"\n", "t.gim:1:1: Gim has no triple-quoted strings"},
-		{"`abc\n", "t.gim:1:1: unterminated string"},
-		{"x := r\"\\d\"\n", "t.gim:1:6: Gim has no r\"...\" strings; use `...` for a raw string"},
-		{"'ab'\n", "t.gim:1:1: invalid char literal 'ab'"},
-		{"''\n", "t.gim:1:1: invalid char literal ''"},
-		{"'a\n", "t.gim:1:1: unterminated char literal"},
-		{"0755\n", "t.gim:1:1: invalid number \"0755\": use 0o for octal"},
-		{"1.2.3\n", "t.gim:1:1: invalid number"},
-		{"1i\n", "t.gim:1:1: invalid number"},
-		{"a $ b\n", "t.gim:1:3: unexpected character '$'"},
-		{"f(func():\n    x)\n", "t.gim:2:6: unexpected )"},
+		{"if a:\n\tb\n", "t.pun:2:1: tab in indentation"},
+		{"if a:\n    b\n  c\n", "t.pun:3:3: unindent does not match"},
+		{"f(\n", "t.pun:1:2: unclosed ("},
+		{"f(]\n", "t.pun:1:3: unexpected ]"},
+		{"a)\n", "t.pun:1:2: unexpected )"},
+		{"\"abc\n", "t.pun:1:1: unterminated string"},
+		{"\"\"\"abc\"\"\"\n", "t.pun:1:1: Pun has no triple-quoted strings"},
+		{"`abc\n", "t.pun:1:1: unterminated string"},
+		{"x := r\"\\d\"\n", "t.pun:1:6: Pun has no r\"...\" strings; use `...` for a raw string"},
+		{"'ab'\n", "t.pun:1:1: invalid char literal 'ab'"},
+		{"''\n", "t.pun:1:1: invalid char literal ''"},
+		{"'a\n", "t.pun:1:1: unterminated char literal"},
+		{"0755\n", "t.pun:1:1: invalid number \"0755\": use 0o for octal"},
+		{"1.2.3\n", "t.pun:1:1: invalid number"},
+		{"1i\n", "t.pun:1:1: invalid number"},
+		{"a $ b\n", "t.pun:1:3: unexpected character '$'"},
+		{"f(func():\n    x)\n", "t.pun:2:6: unexpected )"},
 	}
 	for _, c := range cases {
-		_, err := Lex("t.gim", []byte(c.src))
+		_, err := Lex("t.pun", []byte(c.src))
 		if err == nil || !strings.HasPrefix(err.Error(), c.want) {
 			t.Errorf("Lex(%q) error = %v, want prefix %q", c.src, err, c.want)
 		}

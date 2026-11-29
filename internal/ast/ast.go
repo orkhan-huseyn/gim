@@ -1,10 +1,10 @@
-// Package ast declares the syntax tree of Gim source files. See docs/grammar.md.
+// Package ast declares the syntax tree of Pun source files. See docs/grammar.md.
 //
 // Types are expressions, as in go/ast: list[int] is an IndexExpr and
 // fmt.Stringer is a SelectorExpr.
 package ast
 
-import "github.com/orkhan-huseyn/gim/internal/lexer"
+import "github.com/orkhan-huseyn/pun/internal/lexer"
 
 // Pos is a source position. Line and Col are 1-based.
 type Pos struct{ Line, Col int }

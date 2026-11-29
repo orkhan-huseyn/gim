@@ -5,22 +5,22 @@ import (
 	"go/token"
 	"go/types"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/ast"
 )
 
 // Pass 1 writes [Elt for x in xs if c] as
 //
-//	__gim_listcomp(func() { for _, x := range xs { if c { __gim_yield(Elt) } } })
+//	__pun_listcomp(func() { for _, x := range xs { if c { __pun_yield(Elt) } } })
 //
-// and a dict comprehension with __gim_dictcomp and __gim_yield2(Key, Value).
+// and a dict comprehension with __pun_dictcomp and __pun_yield2(Key, Value).
 // The loops are ordinary for and if statements. Once the type check knows
 // the type of Elt, comps writes a function that builds and returns the
 // list or dict.
 const (
-	listCompMark = "__gim_listcomp"
-	dictCompMark = "__gim_dictcomp"
-	yieldMark    = "__gim_yield"
-	yield2Mark   = "__gim_yield2"
+	listCompMark = "__pun_listcomp"
+	dictCompMark = "__pun_dictcomp"
+	yieldMark    = "__pun_yield"
+	yield2Mark   = "__pun_yield2"
 	compResult   = "__result"
 )
 

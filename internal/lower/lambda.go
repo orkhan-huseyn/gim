@@ -5,18 +5,18 @@ import (
 	"go/token"
 	"go/types"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/ast"
 )
 
-// Pass 1 writes a lambda as __gim_lambda(func(a __gim_T) { return x }), or
-// __gim_blocklambda(func(a __gim_T) { ... }) for a block body. __gim_T is
+// Pass 1 writes a lambda as __pun_lambda(func(a __pun_T) { return x }), or
+// __pun_blocklambda(func(a __pun_T) { ... }) for a block body. __pun_T is
 // an unknown parameter type. For the type check, hideLambdas puts nil in
 // place of each lambda with unknown types: nil fits any func type, so Go
 // still infers the type arguments of slices.SortFunc(users, ...) from users.
 const (
-	lambdaMark      = "__gim_lambda"
-	blockLambdaMark = "__gim_blocklambda"
-	unknownType     = "__gim_T"
+	lambdaMark      = "__pun_lambda"
+	blockLambdaMark = "__pun_blocklambda"
+	unknownType     = "__pun_T"
 )
 
 func (l *lowerer) lambda(x *ast.Lambda) goast.Expr {

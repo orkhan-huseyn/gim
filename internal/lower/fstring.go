@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/orkhan-huseyn/gim/internal/ast"
+	"github.com/orkhan-huseyn/pun/internal/ast"
 )
 
 // fstring lowers f"..." to fmt.Sprintf and e"..." to fmt.Errorf, or to a
@@ -41,20 +41,20 @@ func (l *lowerer) fstring(f *ast.FString) goast.Expr {
 	fn := "Sprintf"
 	if f.Error {
 		fn = "Errorf"
-		args[0] = placeholder("__gim_fmt", args[0])
+		args[0] = placeholder("__pun_fmt", args[0])
 	}
 	return &goast.CallExpr{Fun: &goast.SelectorExpr{X: id(l.pkg("fmt")), Sel: id(fn)}, Args: args}
 }
 
 var errorType = types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
 
-// wrapErrors finishes fmt.Errorf(__gim_fmt(format), args...) from pass 1:
+// wrapErrors finishes fmt.Errorf(__pun_fmt(format), args...) from pass 1:
 // each %v whose argument is an error becomes %w, so the error is wrapped.
 func wrapErrors(c *goast.CallExpr, info *types.Info) {
 	if len(c.Args) == 0 {
 		return
 	}
-	arg, ok := placeholderArg(c.Args[0], "__gim_fmt")
+	arg, ok := placeholderArg(c.Args[0], "__pun_fmt")
 	if !ok {
 		return
 	}

@@ -1,4 +1,4 @@
-// Package lexer turns Gim source into tokens. See docs/grammar.md §1.
+// Package lexer turns Pun source into tokens. See docs/grammar.md §1.
 package lexer
 
 import (
@@ -268,7 +268,7 @@ func (l *lexer) scan() Kind {
 			case "f", "e":
 				return l.scanString(FString)
 			case "r", "rf", "fr":
-				l.errorf(l.line, start-l.lineStart+1, "Gim has no %s\"...\" strings; use `...` for a raw string", word)
+				l.errorf(l.line, start-l.lineStart+1, "Pun has no %s\"...\" strings; use `...` for a raw string", word)
 			}
 		}
 		if keywords[word] {
@@ -313,7 +313,7 @@ func (l *lexer) scanChar() Kind {
 func (l *lexer) scanString(kind Kind) Kind {
 	line, col := l.line, l.col()
 	if bytes.HasPrefix(l.src[l.pos:], []byte(`"""`)) {
-		l.errorf(line, col, "Gim has no triple-quoted strings; use `...` for a multi-line string")
+		l.errorf(line, col, "Pun has no triple-quoted strings; use `...` for a multi-line string")
 	}
 	l.pos++
 	for {

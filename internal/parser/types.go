@@ -1,6 +1,6 @@
 package parser
 
-import "github.com/orkhan-huseyn/gim/internal/ast"
+import "github.com/orkhan-huseyn/pun/internal/ast"
 
 // typ parses a Type (docs/grammar.md §4).
 func (p *parser) typ() ast.Expr {
