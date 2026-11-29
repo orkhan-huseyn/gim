@@ -1,0 +1,337 @@
+/* Home page: index.md uses layout "page" with the class "home". */
+
+.home {
+  --gutter: 24px;
+}
+
+.home .wrap {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.home p {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--pun-muted);
+}
+
+.home h2 {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  font-size: 38px;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+
+.home a.button {
+  display: inline-block;
+  border-radius: 12px;
+  padding: 13px 21px;
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+  border: 1px solid var(--pun-line-strong);
+  color: var(--pun-ink);
+  background: #fff;
+}
+
+.home a.button.brand {
+  background: var(--pun-violet);
+  border-color: var(--pun-violet);
+  color: #fff;
+}
+
+.home a.button.brand:hover {
+  background: var(--pun-violet-dark);
+}
+
+.home a.button.yellow {
+  background: var(--pun-yellow);
+  border-color: var(--pun-yellow);
+}
+
+/* The page layout has no .vp-doc, so code blocks get their styles here. */
+.home div[class*='language-'] {
+  margin: 0;
+  border-radius: 16px;
+  background: var(--vp-code-block-bg);
+}
+
+.home div[class*='language-'] pre {
+  margin: 0;
+  padding: 22px 24px;
+  overflow-x: auto;
+  background: transparent !important;
+}
+
+.home div[class*='language-'] code {
+  font-family: var(--vp-font-family-mono);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.home div[class*='language-'] > .copy,
+.home div[class*='language-'] > .lang {
+  display: none;
+}
+
+.home .hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 56px;
+  align-items: center;
+  padding-top: 80px;
+  padding-bottom: 64px;
+}
+
+.home .hero-text {
+  flex: 1 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.home .badge {
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pun-violet-dark);
+  background: var(--pun-violet-tint);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+.home .hero h1 {
+  margin: 0;
+  font-size: 64px;
+  line-height: 1.02;
+  letter-spacing: -1.5px;
+}
+
+.home .hero h1 em {
+  font-style: normal;
+  color: var(--pun-violet);
+}
+
+.home .hero-text p {
+  font-size: 19px;
+  max-width: 520px;
+}
+
+.home .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.home .window {
+  flex: 1 1 520px;
+  min-width: 0;
+  background: var(--pun-night);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(27, 22, 48, 0.18);
+}
+
+.home .window-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #2d2748;
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  color: #9a94b5;
+}
+
+.home .window-bar::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pun-coral);
+  box-shadow: 18px 0 var(--pun-yellow), 36px 0 #9c86ff;
+  margin-right: 44px;
+}
+
+.home .window div[class*='language-'] {
+  border-radius: 0;
+}
+
+.home .window div[class*='language-'] > span.lang {
+  display: none;
+}
+
+.home .band {
+  background: var(--pun-soft);
+  border-top: 1px solid var(--pun-line);
+  border-bottom: 1px solid var(--pun-line);
+}
+
+.home section.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  padding-top: 72px;
+  padding-bottom: 72px;
+}
+
+.home .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.home .card {
+  background: #fff;
+  border: 1px solid var(--pun-line);
+  border-radius: 16px;
+  padding: 26px;
+}
+
+.home .card h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.home .card p {
+  font-size: 15px;
+}
+
+.home .card::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  background: var(--icon-bg) center / 22px no-repeat;
+}
+
+.home .card:nth-child(1) {
+  --icon-bg: #ffe9e4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D63A1A' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+}
+
+.home .card:nth-child(2) {
+  --icon-bg: #f0edff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234B2FE0' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M8 12h12M8 18h12'/%3E%3C/svg%3E");
+}
+
+.home .card:nth-child(3) {
+  --icon-bg: #fff4d6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239A6A00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3 4 14h7l-1 7 9-11h-7z'/%3E%3C/svg%3E");
+}
+
+.home .card:nth-child(4) {
+  --icon-bg: #e6f6f1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230E7A5F' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1'/%3E%3Cpath d='M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/%3E%3C/svg%3E");
+}
+
+.home .intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.home .intro p {
+  font-size: 17px;
+}
+
+.home .compare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.home .compare > div {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.home .compare .label {
+  margin-bottom: 10px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: var(--pun-faint);
+}
+
+.home .pipeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 14px;
+  color: var(--pun-faint);
+}
+
+.home .pipeline code {
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--pun-ink);
+  background: var(--pun-soft);
+  border: 1px solid var(--pun-line);
+}
+
+.home .cta {
+  background: var(--pun-ink);
+  border-radius: 24px;
+  padding: 48px;
+  margin-bottom: 88px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home .cta > div {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home .cta h2 {
+  color: #fff;
+  font-size: 34px;
+}
+
+.home .cta p {
+  color: #c9c4de;
+}
+
+.home .cta a.button {
+  align-self: flex-start;
+}
+
+.home .cta div[class*='language-'] {
+  background: #241e3f;
+  border-radius: 12px;
+}
+
+@media (max-width: 640px) {
+  .home {
+    --gutter: 16px;
+  }
+  .home .hero {
+    padding-top: 48px;
+    gap: 40px;
+  }
+  .home .hero h1 {
+    font-size: 46px;
+  }
+  .home h2 {
+    font-size: 30px;
+  }
+  .home .cta {
+    padding: 28px 20px;
+  }
+}
