@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/pun-logo-dark.svg">
+    <img src="docs/logo/pun-logo.svg" alt="Pun" width="320">
+  </picture>
+</p>
+
 # Pun
 
 Pun is Go, made more readable and simpler to write. It compiles to Go, so
