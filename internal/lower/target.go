@@ -39,7 +39,7 @@ func targets(files []*goast.File, info *types.Info, pkg *types.Package) bool {
 			if emptyOnly {
 				return
 			}
-			if markComp(*x, target, q) {
+			if markComp(*x, target, q) || genericCall(*x, target, info, q) {
 				changed = true
 			}
 		}
