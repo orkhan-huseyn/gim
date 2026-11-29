@@ -23,6 +23,7 @@ import (
 const placeholders = `
 func __pun_iter[T any](x T) T { return x }
 func __pun_slice[T any](xs ...T) []T { return xs }
+func __pun_array[T any](xs []T) []T { return xs }
 func __pun_dict[K comparable, V any](k []K, v []V) map[K]V { return nil }
 func __pun_fmt(format string) string { return format }
 `
@@ -90,15 +91,16 @@ func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 	var hidden map[*goast.Ident]goast.Expr
 	check := func() {
 		hidden = hideLambdas(gofiles)
-		info = &types.Info{Types: map[goast.Expr]types.TypeAndValue{}, Instances: map[*goast.Ident]types.Instance{}}
+		info = &types.Info{Types: map[goast.Expr]types.TypeAndValue{}, Instances: map[*goast.Ident]types.Instance{}, Uses: map[*goast.Ident]types.Object{}}
 		pkg, _ = conf.Check(cfg.Path, fset, append(gofiles, ph), info)
 	}
 	check()
-	// Lambdas get their types from their targets, and comprehensions from
-	// their elements. A lambda or comprehension inside another one can need
-	// a second round, after the inner or outer one has types.
+	// Literals, lambdas and generic calls get their types from their
+	// targets, and comprehensions from their targets or elements. One inside
+	// another can need a second round, after the inner or outer one has types.
 	for {
-		changed := lambdas(gofiles, info, pkg, hidden)
+		changed := targets(gofiles, info, pkg)
+		changed = lambdas(gofiles, info, pkg, hidden) || changed
 		if !comps(gofiles, info, pkg) && !changed {
 			break
 		}
@@ -150,7 +152,14 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 		}
 		t := info.TypeOf(c)
 		if t == nil || strings.Contains(types.TypeString(t, nil), "invalid type") {
-			err = errorAt(fset, c, "cannot find the element type of this literal; write its type, for example slice[any]([...])")
+			switch {
+			case fn.Name == "__pun_slice" && len(c.Args) == 0:
+				err = errorAt(fset, c, "an empty slice needs a type, for example slice[int]()")
+			case fn.Name == "__pun_dict" && len(c.Args[0].(*goast.CallExpr).Args) == 0:
+				err = errorAt(fset, c, "an empty dict needs a type, for example dict[str, int]()")
+			default:
+				err = errorAt(fset, c, "cannot find the element type of this literal; write its type, for example slice[any]([...])")
+			}
 			return x
 		}
 		cl := &goast.CompositeLit{Type: typeExpr(t, qualifier, c.Pos()), Lbrace: c.Lparen, Rbrace: c.Rparen}
@@ -170,6 +179,11 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 		}
 		if r, ok := n.(*goast.RangeStmt); ok {
 			err = rangeStmt(r, info, fset)
+		}
+		if x, ok := n.(goast.Expr); ok && err == nil {
+			if _, ok := placeholderArg(x, arrayMark); ok {
+				err = errorAt(fset, x, "cannot find the element type of this array; write its type, for example array[int, 3]([...])")
+			}
 		}
 		if c, ok := n.(*goast.CallExpr); ok {
 			wrapErrors(c, info)
@@ -251,7 +265,13 @@ func replaceExprs(n goast.Node, f func(goast.Expr) goast.Expr) {
 
 // typeExpr returns t as a Go type expression with every position at pos.
 func typeExpr(t types.Type, q types.Qualifier, pos token.Pos) goast.Expr {
-	x, err := parser.ParseExpr(types.TypeString(t, q))
+	return parseTypeAt(types.TypeString(t, q), pos)
+}
+
+// parseTypeAt parses the Go type src, which a types.TypeString wrote, and
+// puts every position of the result at pos.
+func parseTypeAt(src string, pos token.Pos) goast.Expr {
+	x, err := parser.ParseExpr(src)
 	if err != nil {
 		panic(err) // TypeString always writes valid Go
 	}

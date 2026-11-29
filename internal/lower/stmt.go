@@ -30,6 +30,11 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 			rhs := &goast.TypeAssertExpr{X: paren(l.expr(a.X)), Type: l.typ(a.Type)}
 			return []goast.Stmt{&goast.AssignStmt{Lhs: l.exprs(s.Lhs), Tok: goTokens[s.Op], Rhs: []goast.Expr{rhs}}}
 		}
+		if s.Op == ":=" {
+			for _, r := range s.Rhs {
+				l.emptyLitNeedsType(r) // x := [] has no target to take a type from
+			}
+		}
 		return []goast.Stmt{&goast.AssignStmt{Lhs: l.exprs(s.Lhs), Tok: goTokens[s.Op], Rhs: l.exprs(s.Rhs)}}
 	case *ast.ReturnStmt:
 		return []goast.Stmt{&goast.ReturnStmt{Results: l.exprs(s.Results)}}
@@ -290,14 +295,9 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 	case *ast.DictComp:
 		return l.dictComp(x)
 	case *ast.ListLit:
-		if len(x.Elts) == 0 {
-			l.errorf(x, "an empty slice needs a type, for example slice[int]()")
-		}
+		// An empty literal gets its type from its target (target.go).
 		return placeholder("__pun_slice", l.exprs(x.Elts)...)
 	case *ast.DictLit:
-		if len(x.Keys) == 0 {
-			l.errorf(x, "an empty dict needs a type, for example dict[str, int]()")
-		}
 		return placeholder("__pun_dict", placeholder("__pun_slice", l.exprs(x.Keys)...), placeholder("__pun_slice", l.exprs(x.Values)...))
 	}
 	l.errorf(x, "%s is not supported yet", nodeName(x))
@@ -378,6 +378,9 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 	if fn != nil && fn.Name == "sleep" {
 		return l.sleep(c)
 	}
+	if fn != nil && fn.Name == "array" {
+		return l.array(c)
+	}
 	g := &goast.CallExpr{Fun: paren(l.expr(c.Fun))}
 	if fn != nil && fn.Name == "print" {
 		g.Fun = &goast.SelectorExpr{X: id(l.pkg("fmt")), Sel: id("Println")}
@@ -405,6 +408,33 @@ func (l *lowerer) compositeType(fun ast.Expr) goast.Expr {
 			return l.typ(fun)
 		}
 	}
+	return nil
+}
+
+// emptyLitNeedsType reports an error if x is an empty slice or dict literal.
+func (l *lowerer) emptyLitNeedsType(x ast.Expr) {
+	switch x := x.(type) {
+	case *ast.ListLit:
+		if len(x.Elts) == 0 {
+			l.errorf(x, "an empty slice needs a type, for example slice[int]()")
+		}
+	case *ast.DictLit:
+		if len(x.Keys) == 0 {
+			l.errorf(x, "an empty dict needs a type, for example dict[str, int]()")
+		}
+	}
+}
+
+// array lowers array([1, 2, 3]), an array whose length is the number of
+// elements. targets writes it as [...]int{1, 2, 3} once the element type
+// is known.
+func (l *lowerer) array(c *ast.CallExpr) goast.Expr {
+	if len(c.Args) == 1 {
+		if list, ok := c.Args[0].(*ast.ListLit); ok && len(list.Elts) > 0 {
+			return placeholder(arrayMark, placeholder("__pun_slice", l.exprs(list.Elts)...))
+		}
+	}
+	l.errorf(c, "array takes a slice literal with elements, for example array([1, 2, 3])")
 	return nil
 }
 

@@ -4,6 +4,7 @@ import (
 	goast "go/ast"
 	"go/token"
 	"go/types"
+	"strconv"
 
 	"github.com/orkhan-huseyn/pun/internal/ast"
 )
@@ -60,29 +61,38 @@ func comps(files []*goast.File, info *types.Info, pkg *types.Package) bool {
 				return x
 			}
 			yield := findYield(lit.Body)
-			var t []types.Type
-			for _, a := range yield.Args {
-				at := info.TypeOf(a)
-				if at == nil || at == types.Typ[types.Invalid] {
-					return x
+			// typ makes a new node at each use: a node is printed in one place.
+			var typ func(p token.Pos) goast.Expr
+			if c := x.(*goast.CallExpr); len(c.Args) == 2 {
+				// The type of the target, from markComp.
+				target, _ := strconv.Unquote(c.Args[1].(*goast.BasicLit).Value)
+				typ = func(p token.Pos) goast.Expr { return parseTypeAt(target, p) }
+			} else {
+				var t []types.Type
+				for _, a := range yield.Args {
+					at := info.TypeOf(a)
+					if at == nil || at == types.Typ[types.Invalid] {
+						return x
+					}
+					t = append(t, types.Default(at))
 				}
-				t = append(t, types.Default(at))
+				typ = func(p token.Pos) goast.Expr { return &goast.ArrayType{Lbrack: p, Elt: typeExpr(t[0], q, p)} }
+				if dict {
+					typ = func(p token.Pos) goast.Expr {
+						return &goast.MapType{Map: p, Key: typeExpr(t[0], q, p), Value: typeExpr(t[1], q, p)}
+					}
+				}
 			}
 			// New nodes get the positions of the code they replace, so the
 			// printer keeps them on one line.
 			// They stay before the //line comments of the body.
 			start, at := lit.Type.Func, yield.Lparen
 			name := func(p token.Pos) *goast.Ident { return &goast.Ident{NamePos: p, Name: compResult} }
-			// typ makes a new node at each use: a node is printed in one place.
-			typ := func(p token.Pos) goast.Expr { return &goast.ArrayType{Lbrack: p, Elt: typeExpr(t[0], q, p)} }
 			var add goast.Stmt = &goast.AssignStmt{Lhs: []goast.Expr{name(at)}, TokPos: at, Tok: token.ASSIGN,
 				Rhs: []goast.Expr{&goast.CallExpr{Fun: &goast.Ident{NamePos: at, Name: "append"}, Lparen: at, Args: []goast.Expr{name(at), yield.Args[0]}, Rparen: yield.Rparen}}}
 			var init goast.Stmt = &goast.DeclStmt{Decl: &goast.GenDecl{TokPos: start, Tok: token.VAR,
 				Specs: []goast.Spec{&goast.ValueSpec{Names: []*goast.Ident{name(start)}, Type: typ(start)}}}}
 			if dict {
-				typ = func(p token.Pos) goast.Expr {
-					return &goast.MapType{Map: p, Key: typeExpr(t[0], q, p), Value: typeExpr(t[1], q, p)}
-				}
 				add = &goast.AssignStmt{Lhs: []goast.Expr{&goast.IndexExpr{X: name(at), Lbrack: at, Index: yield.Args[0], Rbrack: at}},
 					TokPos: at, Tok: token.ASSIGN, Rhs: []goast.Expr{yield.Args[1]}}
 				init = &goast.AssignStmt{Lhs: []goast.Expr{name(start)}, TokPos: start, Tok: token.DEFINE,
