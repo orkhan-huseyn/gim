@@ -1,0 +1,61 @@
+import { defineConfig } from 'vitepress'
+import pun from './pun.tmLanguage.json'
+import punTheme from './pun-theme.json'
+
+export default defineConfig({
+  title: 'Pun',
+  description: 'Go, made readable. Pun has the semantics of Go and a clean, indentation-based syntax.',
+  base: '/pun/',
+  cleanUrls: true,
+  lastUpdated: true,
+  appearance: false,
+
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/pun/logo.svg' }],
+    ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
+    ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
+    [
+      'link',
+      {
+        rel: 'stylesheet',
+        href: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap',
+      },
+    ],
+  ],
+
+  markdown: {
+    languages: [pun as any],
+    // Plain ``` fences are Pun code, as in the repository docs.
+    defaultHighlightLang: 'pun',
+    theme: punTheme as any,
+  },
+
+  themeConfig: {
+    logo: '/logo.svg',
+    siteTitle: 'pun',
+
+    nav: [
+      { text: 'Learn', link: '/learn' },
+      { text: 'Get started', link: '/start' },
+    ],
+
+    sidebar: [
+      {
+        text: 'Guide',
+        items: [
+          { text: 'Get started', link: '/start' },
+          { text: 'Syntax tour', link: '/learn' },
+        ],
+      },
+    ],
+
+    outline: { level: 2, label: 'On this page' },
+    socialLinks: [{ icon: 'github', link: 'https://github.com/orkhan-huseyn/pun' }],
+    editLink: {
+      pattern: 'https://github.com/orkhan-huseyn/pun/edit/main/website/:path',
+      text: 'Edit this page on GitHub',
+    },
+    search: { provider: 'local' },
+    footer: { message: 'Open source under the MIT licence.' },
+  },
+})
