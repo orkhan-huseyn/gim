@@ -8,7 +8,7 @@ func keyLengths(m: dict[str, int]) -> int:
     return n
 
 func main():
-    for w in strings.Fields("go gim"):
+    for w in strings.Fields("go pun"):
         print(w)
     for r in "hé":
         print(r)

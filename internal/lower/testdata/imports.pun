@@ -2,4 +2,4 @@
 import strings, path.filepath as fp
 
 func main():
-    print(strings.ToUpper(fp.Ext("a.gim")))
+    print(strings.ToUpper(fp.Ext("a.pun")))

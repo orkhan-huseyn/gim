@@ -1,4 +1,4 @@
-# Package store is a Gim package with a Go file (hash.go) in it.
+# Package store is a Pun package with a Go file (hash.go) in it.
 
 enum Kind:
     Book

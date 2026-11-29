@@ -10,7 +10,7 @@ func isVowel(c: char) -> bool:
 
 func main():
     n := 0
-    for c in "gim language":
+    for c in "pun language":
         if isVowel(c):
             n += 1
     print(n, char(65), '\n' == 10)

@@ -1,6 +1,6 @@
 package store
 
-// Hash is written in Go; Gim code in the package and outside it can call it.
+// Hash is written in Go; Pun code in the package and outside it can call it.
 func Hash(s string) int {
 	h := 0
 	for _, r := range s {
