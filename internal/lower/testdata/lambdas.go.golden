@@ -77,4 +77,26 @@ func main() {
 	})
 //line lambdas.pun:33
 	fmt.Println(groups)
+//line lambdas.pun:36
+	fmt.Println(convert([]int{1, 2}, func(x int) bool {
+		return x > 1
+	}))
+//line lambdas.pun:37
+	fmt.Println(convert(users, func(u User) string {
+//line lambdas.pun:38
+		return u.Name
+	}))
+}
+
+//line lambdas.pun:41
+func convert[T any, U any](xs []T, f func(T) U) []U {
+//line lambdas.pun:42
+	var out []U
+//line lambdas.pun:43
+	for _, x := range xs {
+//line lambdas.pun:44
+		out = append(out, f(x))
+	}
+//line lambdas.pun:45
+	return out
 }

@@ -31,3 +31,15 @@ func main():
     groups := [[3, 1], [2]]
     slices.SortFunc(groups, (a, b) -> cmp.Compare(slices.IndexFunc(a, x -> x > 1), len(b)))
     print(groups)
+    # A lambda passed to a generic function: T comes from the slice, U from
+    # the lambda's result, in an expression or a block body.
+    print(convert([1, 2], x -> x > 1))
+    print(convert(users, u ->
+        return u.Name
+    ))
+
+func convert[T, U](xs: slice[T], f: func(T) -> U) -> slice[U]:
+    var out: slice[U]
+    for x in xs:
+        out = append(out, f(x))
+    return out

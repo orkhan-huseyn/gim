@@ -46,8 +46,12 @@ func lambdas(files []*goast.File, info *types.Info, pkg *types.Package, hidden m
 		fill := func(x *goast.Expr, target types.Type) {
 			name, _ := (*x).(*goast.Ident)
 			if lit, block, ok := lambdaLit(hidden[name]); ok {
-				if sig, _ := underlyingSig(target); sig != nil && typeLambda(lit, block, sig, q) {
-					*x, changed = lit, true
+				if sig, _ := underlyingSig(target); sig != nil {
+					if typed, complete := typeLambda(lit, block, sig, q); complete {
+						*x, changed = lit, true
+					} else if typed {
+						*x, changed = hidden[name], true // still a lambda: ownSig gives the result
+					}
 				}
 			}
 		}
@@ -55,6 +59,15 @@ func lambdas(files []*goast.File, info *types.Info, pkg *types.Package, hidden m
 			switch n := n.(type) {
 			case *goast.CallExpr:
 				sig := callSig(n, info)
+				if sig != nil && sig.TypeParams().Len() > 0 {
+					// Go could not infer the type arguments, because some
+					// lambdas have no types yet: use what the other
+					// arguments give.
+					sig = partialSig(n, sig, info, func(a goast.Expr) bool {
+						name, ok := a.(*goast.Ident)
+						return ok && hidden[name] != nil
+					})
+				}
 				for i := range n.Args {
 					fill(&n.Args[i], paramType(sig, i))
 				}
@@ -86,9 +99,11 @@ func lambdas(files []*goast.File, info *types.Info, pkg *types.Package, hidden m
 			if !ok || !paramsTyped(lit) {
 				return x
 			}
-			if sig, ok := ownSig(lit, block, info); ok && typeLambda(lit, block, sig, q) {
-				changed = true
-				return lit
+			if sig, ok := ownSig(lit, block, info); ok {
+				if _, complete := typeLambda(lit, block, sig, q); complete {
+					changed = true
+					return lit
+				}
 			}
 			return x
 		})
@@ -147,13 +162,24 @@ func lambdaLit(x goast.Expr) (lit *goast.FuncLit, block, ok bool) {
 	return nil, false, false
 }
 
-// typeLambda writes the types of sig into lit. Types that the lambda writes
-// itself stay. An expression lambda with no result calls its expression
+// typeLambda writes the types of sig into lit and reports whether it wrote
+// the parameter types and whether it wrote all types. Types that the lambda
+// writes itself stay. An expression lambda with no result calls its expression
 // instead of returning it.
-func typeLambda(lit *goast.FuncLit, block bool, sig *types.Signature, q types.Qualifier) bool {
+//
+// In a call of a generic function, sig can still name type parameters. If a
+// parameter type does, typeLambda does nothing. If only a result type does,
+// it writes the parameter types and leaves the result to ownSig, once the
+// type check knows the type of the body: Map(xs, x -> x > 1) finds U = bool.
+func typeLambda(lit *goast.FuncLit, block bool, sig *types.Signature, q types.Qualifier) (typed, complete bool) {
 	params := lit.Type.Params.List
 	if sig.Params().Len() != len(params) || sig.TypeParams().Len() > 0 {
-		return false
+		return false, false
+	}
+	for i, p := range params {
+		if isUnknown(p.Type) && hasTypeParam(sig.Params().At(i).Type()) {
+			return false, false
+		}
 	}
 	for i, p := range params {
 		if isUnknown(p.Type) {
@@ -164,6 +190,9 @@ func typeLambda(lit *goast.FuncLit, block bool, sig *types.Signature, q types.Qu
 			}
 		}
 	}
+	if hasTypeParam(sig.Results()) {
+		return true, false // ownSig gives the result once the body has a type
+	}
 	if sig.Results().Len() > 0 {
 		lit.Type.Results = &goast.FieldList{}
 		for i := 0; i < sig.Results().Len(); i++ {
@@ -173,11 +202,12 @@ func typeLambda(lit *goast.FuncLit, block bool, sig *types.Signature, q types.Qu
 		ret := lit.Body.List[0].(*goast.ReturnStmt)
 		lit.Body.List[0] = &goast.ExprStmt{X: ret.Results[0]}
 	}
-	return true
+	return true, true
 }
 
 // ownSig is the signature of a lambda with typed parameters and no target:
-// an expression lambda returns the type of its expression.
+// an expression lambda returns the type of its expression, and a block
+// lambda the types of its first return with results.
 func ownSig(lit *goast.FuncLit, block bool, info *types.Info) (*types.Signature, bool) {
 	var params []*types.Var
 	for _, p := range lit.Type.Params.List {
@@ -188,8 +218,14 @@ func ownSig(lit *goast.FuncLit, block bool, info *types.Info) (*types.Signature,
 		params = append(params, types.NewVar(token.NoPos, nil, "", t))
 	}
 	var results []*types.Var
-	if !block {
-		t := info.TypeOf(lit.Body.List[0].(*goast.ReturnStmt).Results[0])
+	var ret *goast.ReturnStmt
+	if block {
+		ret = blockReturn(lit.Body)
+	} else {
+		ret = lit.Body.List[0].(*goast.ReturnStmt)
+	}
+	if ret != nil {
+		t := info.TypeOf(ret.Results[0])
 		if t == nil {
 			return nil, false
 		}
@@ -202,6 +238,24 @@ func ownSig(lit *goast.FuncLit, block bool, info *types.Info) (*types.Signature,
 		}
 	}
 	return types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), types.NewTuple(results...), false), true
+}
+
+// blockReturn is the first return statement with results in a block
+// lambda, outside nested function literals, or nil.
+func blockReturn(body *goast.BlockStmt) *goast.ReturnStmt {
+	var ret *goast.ReturnStmt
+	goast.Inspect(body, func(n goast.Node) bool {
+		switch n := n.(type) {
+		case *goast.FuncLit:
+			return false
+		case *goast.ReturnStmt:
+			if ret == nil && len(n.Results) > 0 {
+				ret = n
+			}
+		}
+		return ret == nil
+	})
+	return ret
 }
 
 // callSig is the signature of the function c calls, with the type
