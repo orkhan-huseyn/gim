@@ -429,6 +429,10 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 	if lit := l.structLit(c); lit != nil {
 		return lit
 	}
+	// (ref T)(x) converts to a pointer type: a pointer cannot be called.
+	if u, ok := c.Fun.(*ast.UnaryExpr); ok && u.Op == "ref" && len(c.Args) == 1 {
+		return &goast.CallExpr{Fun: &goast.ParenExpr{X: l.typ(u)}, Args: []goast.Expr{l.expr(c.Args[0])}}
+	}
 	fn, _ := c.Fun.(*ast.Ident)
 	if fn != nil && fn.Name == "sleep" {
 		return l.sleep(c)

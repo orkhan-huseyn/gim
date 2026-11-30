@@ -20,3 +20,8 @@ func main():
     n := ref Node(Value=p.Sum(), Next=nil)
     if n.Next is nil:
         print(deref q, n.Value)
+
+type Celsius float64
+
+func toCelsius(f: ref float64) -> ref Celsius:
+    return (ref Celsius)(f)

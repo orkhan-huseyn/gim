@@ -546,7 +546,8 @@ Literal    = int_lit | float_lit | string_lit | fstring_lit
   `heapq.NewHeapByKey[User](...)`. The resolver decides whether the arguments
   are values or types.
 - `ref T` is the Go pointer type `*T`. `ref x` is `&x` and `deref p` is `*p`.
-  `p is nil` checks for a nil pointer.
+  `p is nil` checks for a nil pointer. `(ref T)(p)` converts `p` to the
+  pointer type `*T`, as Go's `(*T)(p)`.
 - A call is a struct literal when it has keyword arguments, or when it calls a
   struct declared in the package: `Point(X=1, Y=2)` is `Point{X: 1, Y: 2}`,
   `Point(1, 2)` is `Point{1, 2}` and `ref Node(Value=1)` is `&Node{Value: 1}`.

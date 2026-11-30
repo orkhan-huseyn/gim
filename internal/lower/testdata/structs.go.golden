@@ -46,3 +46,12 @@ func main() {
 		fmt.Println(*q, n.Value)
 	}
 }
+
+//line structs.pun:24
+type Celsius float64
+
+//line structs.pun:26
+func toCelsius(f *float64) *Celsius {
+//line structs.pun:27
+	return (*Celsius)(f)
+}
