@@ -89,6 +89,8 @@ seen := {"ann", "bob"}
 seen.add("eve")
 if "ann" in seen:
     print("ann was here")
+if 3 in nums and "pun" in "hello pun":
+    print("in works on slices, arrays and strings too")
 
 for i, v in enumerate(nums):
     print(i, v)
@@ -241,6 +243,7 @@ select:
 | `string`, `rune` | `str`, `char` |
 | `[]T`, `map[K]V` | `slice[T]`, `dict[K, V]` |
 | `map[T]struct{}` as a set | `set[T]` |
+| `strings.Contains(s, x)`, `slices.Contains(xs, x)` | `x in s`, `x in xs` |
 | `*T`, `&x`, `*p` | `ref T`, `ref x`, `deref p` |
 | `p == nil` | `p is nil` |
 | `&&` `\|\|` `!` | `and` `or` `not` |

@@ -643,6 +643,11 @@ CompIf   = "if" OrExpr .
 - `x in s` and `x not in s` work on sets and dicts (the keys). In other
   expressions than the condition of an `if`, `x in s` lowers to a function
   literal.
+- `in` and `not in` also work on a `str`, a slice and an array. On a `str`,
+  the left side is a `str` (`strings.Contains`) or a `char`
+  (`strings.ContainsRune`). On a slice, `x in xs` is `slices.Contains(xs, x)`.
+  On an array it is a function literal with a loop. Other types are an
+  error.
 - A set has no order, as a Go map: `for x in s` gives the elements in a
   random order.
 - `var s: set[int]` is a nil set, as a nil Go map: `s.add(1)` panics. Use
