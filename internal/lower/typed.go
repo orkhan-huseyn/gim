@@ -206,7 +206,7 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 		// Children are replaced before Inspect visits them, so nested
 		// literals are replaced too.
 		replaceExprs(n, func(x goast.Expr) goast.Expr {
-			x, e := setIn(x, info, fset)
+			x, e := setIn(x, f, info, fset)
 			if err == nil {
 				err = e
 			}

@@ -231,17 +231,42 @@ func addImport(f *goast.File, path string) string {
 	return path
 }
 
-// setIn finishes x in s outside the condition of an if (see ifIn), as a
-// function call. It reports an error if s is not a set or dict.
-func setIn(x goast.Expr, info *types.Info, fset *token.FileSet) (goast.Expr, error) {
+// setIn finishes x in s outside the condition of an if (see ifIn). On a set
+// or dict it is a function call that looks up x; on a str it calls
+// strings.Contains or strings.ContainsRune; on a slice slices.Contains; on an
+// array a loop.
+func setIn(x goast.Expr, f *goast.File, info *types.Info, fset *token.FileSet) (goast.Expr, error) {
 	c, _ := inCond(x)
 	if c == nil || c != x {
 		return x, nil
 	}
-	if !isMap(info.TypeOf(c.Args[1])) {
-		return x, errorAt(fset, c.Args[1], "in works on a set or dict for now")
+	elem, s := c.Args[0], c.Args[1]
+	t := info.TypeOf(s)
+	if t == nil {
+		return x, errorAt(fset, s, "cannot find the type of the right side of in")
 	}
-	return expand(`func() bool { _, ok := __A[__B]; return ok }()`, c.Pos(), c.Args[1], c.Args[0]), nil
+	switch u := t.Underlying().(type) {
+	case *types.Map:
+		return expand(`func() bool { _, ok := __A[__B]; return ok }()`, c.Pos(), s, elem), nil
+	case *types.Slice:
+		return expand(addImport(f, "slices")+`.Contains(__A, __B)`, c.Pos(), s, elem), nil
+	case *types.Array:
+		return expand(`func() bool { for _, __x := range __A { if __x == __B { return true } }; return false }()`, c.Pos(), s, elem), nil
+	case *types.Basic:
+		if u.Info()&types.IsString == 0 {
+			break
+		}
+		if b, ok := info.TypeOf(elem).Underlying().(*types.Basic); ok {
+			switch {
+			case b.Info()&types.IsString != 0:
+				return expand(addImport(f, "strings")+`.Contains(__A, __B)`, c.Pos(), s, elem), nil
+			case b.Kind() == types.Int32 || b.Kind() == types.UntypedRune:
+				return expand(addImport(f, "strings")+`.ContainsRune(__A, __B)`, c.Pos(), s, elem), nil
+			}
+		}
+		return x, errorAt(fset, elem, "in on a str needs a str or char on the left")
+	}
+	return x, errorAt(fset, s, "in works on a set, dict, slice, array or str")
 }
 
 // inCond matches the condition x in s or x not in s on a set or dict.

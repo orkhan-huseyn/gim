@@ -1,0 +1,14 @@
+func pick() -> array[int, 3]:
+    return array([7, 8, 9])
+
+func main():
+    s := "hello pun"
+    print("pun" in s, 'h' in s, "go" not in s)
+    if "ell" in s:
+        print("ell")
+    xs := [1, 2, 3]
+    if 3 in xs:
+        print("three")
+    found := 5 not in xs
+    a := array([4, 5, 6])
+    print(found, 5 in a, 8 in pick())
