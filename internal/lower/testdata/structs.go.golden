@@ -4,7 +4,9 @@ package main
 
 import (
 	"fmt"
+//line structs.pun:1
 	"strings"
+//line structs.pun:1
 	"time"
 )
 

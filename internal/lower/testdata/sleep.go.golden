@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+//line sleep.pun:2
 	t "time"
 )
 

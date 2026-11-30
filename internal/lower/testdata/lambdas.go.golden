@@ -3,11 +3,17 @@
 package main
 
 import (
+//line lambdas.pun:2
 	"cmp"
+//line lambdas.pun:2
 	"fmt"
+//line lambdas.pun:2
 	"net/http"
+//line lambdas.pun:2
 	"net/http/httptest"
+//line lambdas.pun:2
 	"slices"
+//line lambdas.pun:2
 	"strings"
 )
 

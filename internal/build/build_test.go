@@ -49,13 +49,13 @@ func TestGoErrorsUsePunLines(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs the Go toolchain")
 	}
-	path := writePun(t, "bad.pun", "func main():\n    x := 1\n    print(y)\n")
+	path := writePun(t, "bad.pun", "import os\n\nfunc main():\n    x := 1\n    print(y)\n")
 	var errOut bytes.Buffer
 	if _, err := Run([]string{path}, nil, nil, &bytes.Buffer{}, &errOut); err == nil {
 		t.Fatal("Run succeeded, want a build error")
 	}
 	msgs := errOut.String()
-	for _, want := range []string{"bad.pun:3: undefined: y", "bad.pun:2: declared and not used: x"} {
+	for _, want := range []string{"bad.pun:5: undefined: y", "bad.pun:4: declared and not used: x", "bad.pun:1: \"os\" imported and not used"} {
 		if !strings.Contains(msgs, want) {
 			t.Errorf("stderr does not contain %q:\n%s", want, msgs)
 		}

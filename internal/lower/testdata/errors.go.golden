@@ -3,9 +3,13 @@
 package main
 
 import (
+//line errors.pun:2
 	"encoding/json"
+//line errors.pun:2
 	"errors"
+//line errors.pun:2
 	"fmt"
+//line errors.pun:2
 	"os"
 )
 

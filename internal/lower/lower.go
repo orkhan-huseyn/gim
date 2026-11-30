@@ -12,6 +12,7 @@ import (
 	"go/types"
 	"path"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -38,10 +39,11 @@ const marker = "__punline_"
 var markerRE = regexp.MustCompile(`(?m)^[ \t]*` + marker + `(\d+)$`)
 
 type lowerer struct {
-	file    string // .pun path for errors and //line comments
-	imports []goast.Spec
-	pkgs    map[string]string // import path of each imported package name
-	sig     *ast.Signature    // the function being lowered; nil in a lambda
+	importLines map[string]int // import path -> Pun line, for //line on import specs
+	file        string         // .pun path for errors and //line comments
+	imports     []goast.Spec
+	pkgs        map[string]string // import path of each imported package name
+	sig         *ast.Signature    // the function being lowered; nil in a lambda
 	// errDeclared reports whether ? declared the error variable in the
 	// current block.
 	errDeclared bool
@@ -106,7 +108,7 @@ func file(f *ast.File, name string, pkg *pkgDecls) (src []byte, err error) {
 			src, err = nil, e
 		}
 	}()
-	l := &lowerer{file: name, pkgs: map[string]string{}, pkgDecls: pkg}
+	l := &lowerer{file: name, pkgs: map[string]string{}, pkgDecls: pkg, importLines: map[string]int{}}
 	for _, im := range f.Imports {
 		l.importDecl(im)
 	}
@@ -121,6 +123,11 @@ func file(f *ast.File, name string, pkg *pkgDecls) (src []byte, err error) {
 	}
 	gf := &goast.File{Name: id(l.name)}
 	if len(l.imports) > 0 {
+		// Sorted as gofmt sorts them, so that a later format keeps each import
+		// next to its //line comment.
+		sort.SliceStable(l.imports, func(i, j int) bool {
+			return l.imports[i].(*goast.ImportSpec).Path.Value < l.imports[j].(*goast.ImportSpec).Path.Value
+		})
 		gf.Decls = append(gf.Decls, &goast.GenDecl{Tok: token.IMPORT, Specs: l.imports})
 	}
 	gf.Decls = append(gf.Decls, decls...)
@@ -130,9 +137,33 @@ func file(f *ast.File, name string, pkg *pkgDecls) (src []byte, err error) {
 	if err := format.Node(&buf, token.NewFileSet(), gf); err != nil {
 		return nil, err
 	}
-	return markerRE.ReplaceAllFunc(buf.Bytes(), func(m []byte) []byte {
+	out := markerRE.ReplaceAllFunc(buf.Bytes(), func(m []byte) []byte {
 		return []byte("//line " + name + ":" + string(markerRE.FindSubmatch(m)[1]))
-	}), nil
+	})
+	return l.lineImports(out), nil
+}
+
+// lineImports puts a //line comment before each import of the Pun source, so
+// that an unused import is reported at its Pun line. The imports come before
+// the first other declaration.
+func (l *lowerer) lineImports(src []byte) []byte {
+	lines := strings.Split(string(src), "\n")
+	var out []string
+	for _, ln := range lines {
+		if strings.HasPrefix(ln, "func ") || strings.HasPrefix(ln, "type ") || strings.HasPrefix(ln, "var ") || strings.HasPrefix(ln, "const ") || strings.HasPrefix(ln, "//line ") {
+			out = append(out, ln)
+			continue
+		}
+		fields := strings.Fields(strings.TrimPrefix(ln, "import "))
+		if n := len(fields); n == 1 || n == 2 {
+			if line, ok := l.importLines[fields[n-1]]; ok {
+				out = append(out, fmt.Sprintf("//line %s:%d", l.file, line))
+				delete(l.importLines, fields[n-1])
+			}
+		}
+		out = append(out, ln)
+	}
+	return []byte(strings.Join(out, "\n"))
 }
 
 func (l *lowerer) errorf(n ast.Node, format string, args ...any) {
@@ -156,6 +187,7 @@ func (l *lowerer) importDecl(im *ast.Import) {
 		l.errorf(im, "from-imports are not supported yet")
 	}
 	spec := &goast.ImportSpec{Path: &goast.BasicLit{Kind: token.STRING, Value: strconv.Quote(im.Path)}}
+	l.importLines[strconv.Quote(im.Path)] = im.Pos.Line
 	name := path.Base(im.Path)
 	if im.Alias != nil {
 		spec.Name = id(im.Alias.Name)
