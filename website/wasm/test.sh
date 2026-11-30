@@ -4,7 +4,9 @@
 set -e
 cd "$(dirname "$0")"
 pg=$(cd ../public/playground && pwd)
-exec_js="node $(go env GOROOT)/lib/wasm/wasm_exec_node.js"
+# wasm_exec_node.js passes the environment on, and a CI one is too big for
+# js/wasm, so the tools run with an empty one.
+exec_js="env -i PATH=$PATH node $(go env GOROOT)/lib/wasm/wasm_exec_node.js"
 pun=$(mktemp -d)/pun
 go build -o "$pun" ../../cmd/pun
 w=$(mktemp -d)
