@@ -18,31 +18,61 @@ pun run examples/fibonacci.pun
 
 `print`.
 
-<<< ../examples/hello.pun
+::: code-group
+
+<<< ../examples/hello.pun [Pun]
+
+<<< ./go/hello.go [Go]
+
+:::
 
 ### Fibonacci
 
 Recursion, loops and tuple assignment.
 
-<<< ../examples/fibonacci.pun
+::: code-group
+
+<<< ../examples/fibonacci.pun [Pun]
+
+<<< ./go/fibonacci.go [Go]
+
+:::
 
 ### FizzBuzz
 
 `if` / `elif` / `else` and `range(a, b)`.
 
-<<< ../examples/fizzbuzz.pun
+::: code-group
+
+<<< ../examples/fizzbuzz.pun [Pun]
+
+<<< ./go/fizzbuzz.go [Go]
+
+:::
 
 ### Primes
 
 `while` and `bool` results.
 
-<<< ../examples/primes.pun
+::: code-group
+
+<<< ../examples/primes.pun [Pun]
+
+<<< ./go/primes.go [Go]
+
+:::
 
 ### Collatz
 
 `switch` and integer division.
 
-<<< ../examples/collatz.pun
+::: code-group
+
+<<< ../examples/collatz.pun [Pun]
+
+<<< ./go/collatz.go [Go]
+
+:::
 
 ## Data
 
@@ -50,31 +80,61 @@ Recursion, loops and tuple assignment.
 
 Slices, dicts and arrays, and typed literals.
 
-<<< ../examples/collections.pun
+::: code-group
+
+<<< ../examples/collections.pun [Pun]
+
+<<< ./go/collections.go [Go]
+
+:::
 
 ### Comprehensions
 
 Slice and dict comprehensions, `enumerate` and f-strings.
 
-<<< ../examples/comprehensions.pun
+::: code-group
+
+<<< ../examples/comprehensions.pun [Pun]
+
+<<< ./go/comprehensions.go [Go]
+
+:::
 
 ### Structs
 
 Structs, methods, `ref` and `deref`, and `String()`.
 
-<<< ../examples/structs.pun
+::: code-group
+
+<<< ../examples/structs.pun [Pun]
+
+<<< ./go/structs.go [Go]
+
+:::
 
 ### Linked list
 
 `ref` pointers, `nil` and pointer receivers.
 
-<<< ../examples/linkedlist.pun
+::: code-group
+
+<<< ../examples/linkedlist.pun [Pun]
+
+<<< ./go/linkedlist.go [Go]
+
+:::
 
 ### Types from the target
 
 Literals and generic calls typed by their target, and `array([...])`.
 
-<<< ../examples/targets.pun
+::: code-group
+
+<<< ../examples/targets.pun [Pun]
+
+<<< ./go/targets.go [Go]
+
+:::
 
 ## Types
 
@@ -82,32 +142,62 @@ Literals and generic calls typed by their target, and `array([...])`.
 
 Interfaces, embedding, `type` declarations and `sort.Interface`.
 
-<<< ../examples/shapes.pun
+::: code-group
+
+<<< ../examples/shapes.pun [Pun]
+
+<<< ./go/shapes.go [Go]
+
+:::
 
 ### Type switches
 
 Type switches, `as` and `as?`.
 
-<<< ../examples/typeswitch.pun
+::: code-group
+
+<<< ../examples/typeswitch.pun [Pun]
+
+<<< ./go/typeswitch.go [Go]
+
+:::
 
 ### Generics
 
 Type parameters, constraints, type sets and generic structs.
 
-<<< ../examples/generics.pun
+::: code-group
+
+<<< ../examples/generics.pun [Pun]
+
+<<< ./go/generics.go [Go]
+
+:::
 
 ### Enums
 
 Enums and `switch` on their members.
 
-<<< ../examples/enums.pun
+::: code-group
+
+<<< ../examples/enums.pun [Pun]
+
+<<< ./go/enums.go [Go]
+
+:::
 
 ### Go constants as enums
 
 Typed constants of Go packages (`time`, `reflect`, `go/token`) used as
 enums.
 
-<<< ../examples/goenums.pun
+::: code-group
+
+<<< ../examples/goenums.pun [Pun]
+
+<<< ./go/goenums.go [Go]
+
+:::
 
 ## Functions
 
@@ -115,7 +205,13 @@ enums.
 
 `x -> expr`, block lambdas and types from the target.
 
-<<< ../examples/lambdas.pun
+::: code-group
+
+<<< ../examples/lambdas.pun [Pun]
+
+<<< ./go/lambdas.go [Go]
+
+:::
 
 ## Errors and concurrency
 
@@ -123,17 +219,35 @@ enums.
 
 Errors as values: `?` returns an error to the caller, `fails` handles it in place, and `is not nil` checks it the Go way.
 
-<<< ../examples/errors.pun
+::: code-group
+
+<<< ../examples/errors.pun [Pun]
+
+<<< ./go/errors.go [Go]
+
+:::
 
 ### Concurrency
 
 Goroutines, channels, `select`, `defer`, a mutex and a WaitGroup.
 
-<<< ../examples/concurrency.pun
+::: code-group
+
+<<< ../examples/concurrency.pun [Pun]
+
+<<< ./go/concurrency.go [Go]
+
+:::
 
 ### HTTP server
 
 Lambda handlers, JSON with struct tags and a mutex. Start it with
 `PORT=8080 pun run examples/server.pun`.
 
-<<< ../examples/server.pun
+::: code-group
+
+<<< ../examples/server.pun [Pun]
+
+<<< ./go/server.go [Go]
+
+:::

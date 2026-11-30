@@ -38,6 +38,12 @@
   --vp-code-lang-color: #9a94b5;
   --vp-code-copy-code-bg: #2d2748;
   --vp-code-copy-code-hover-bg: #3a3360;
+  --vp-code-tab-bg: var(--pun-night);
+  --vp-code-tab-divider: #2d2748;
+  --vp-code-tab-text-color: #9a94b5;
+  --vp-code-tab-hover-text-color: #ece9f7;
+  --vp-code-tab-active-text-color: #ece9f7;
+  --vp-code-tab-active-bar-color: #b9a8ff;
   --vp-code-color: var(--pun-violet-dark);
   --vp-code-bg: var(--pun-violet-tint);
 

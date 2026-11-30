@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "gengo": "cd wasm && go run ./gengo",
+    "predev": "npm run gengo",
     "dev": "vitepress dev",
+    "prebuild": "npm run gengo",
     "build": "vitepress build",
     "preview": "vitepress preview"
   },
