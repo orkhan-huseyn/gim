@@ -43,3 +43,10 @@ func convert[T, U](xs: slice[T], f: func(T) -> U) -> slice[U]:
     for x in xs:
         out = append(out, f(x))
     return out
+
+struct Hooks:
+    report: func(float32)
+    double: func(int) -> int
+
+func hooks() -> Hooks:
+    return Hooks(report=(x) -> print(x), double=(n) -> n * 2)

@@ -684,8 +684,8 @@ LambdaParam  = identifier [ ":" Type ] .
   ```
 
 - The parameter and result types come from the target: the parameter of
-  the called function, or the type of the variable in `var f: T = ...` and
-  `f = ...`. Without a target, write the parameter types: `(x: int) -> x * 2`.
+  the called function, the type of the variable in `var f: T = ...` and
+  `f = ...`, or a field or element of a typed literal: `Handler(fn=(x) -> x * 2)`. Without a target, write the parameter types: `(x: int) -> x * 2`.
   The result type then comes from the expression. A block lambda without a
   target has no result.
 - `->` is right-associative, so `x -> y -> x + y` is a lambda that returns a

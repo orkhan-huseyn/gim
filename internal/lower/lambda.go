@@ -83,6 +83,8 @@ func lambdas(files []*goast.File, info *types.Info, pkg *types.Package, hidden m
 						fill(&n.Rhs[i], info.TypeOf(n.Lhs[i]))
 					}
 				}
+			case *goast.CompositeLit:
+				fillElements(n, info.TypeOf(n), func(x *goast.Expr, t types.Type, _ bool) { fill(x, t) })
 			}
 			return true
 		})
