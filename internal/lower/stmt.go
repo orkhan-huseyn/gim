@@ -273,8 +273,11 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		}
 		return &goast.UnaryExpr{Op: goTokens[x.Op], X: paren(l.expr(x.X))}
 	case *ast.BinaryExpr:
-		if x.Op == "in" || x.Op == "not in" {
-			l.errorf(x, "the %s operator is not supported yet", x.Op)
+		if x.Op == "in" {
+			return placeholder(inMark, l.expr(x.X), l.expr(x.Y))
+		}
+		if x.Op == "not in" {
+			return &goast.UnaryExpr{Op: token.NOT, X: placeholder(inMark, l.expr(x.X), l.expr(x.Y))}
 		}
 		return &goast.BinaryExpr{X: paren(l.expr(x.X)), Op: goTokens[x.Op], Y: paren(l.expr(x.Y))}
 	case *ast.SelectorExpr:
@@ -314,6 +317,10 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 	case *ast.ListLit:
 		// An empty literal gets its type from its target (target.go).
 		return placeholder("__pun_slice", l.exprs(x.Elts)...)
+	case *ast.SetLit:
+		return l.setLit(x)
+	case *ast.SetComp:
+		return l.setComp(x)
 	case *ast.DictLit:
 		return placeholder("__pun_dict", placeholder("__pun_slice", l.exprs(x.Keys)...), placeholder("__pun_slice", l.exprs(x.Values)...))
 	}
@@ -383,6 +390,8 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 			return &goast.CompositeLit{Type: t}
 		case len(c.Args) == 1 && isLit(c.Args[0]):
 			return l.lit(c.Args[0], t, false)
+		case len(c.Args) == 1 && isSetType(c.Fun):
+			l.errorf(c, "make a set from values with set(xs)")
 		case len(c.Args) == 1:
 			return &goast.CallExpr{Fun: t, Args: []goast.Expr{l.expr(c.Args[0])}} // a conversion
 		}
@@ -397,6 +406,9 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 	}
 	if fn != nil && fn.Name == "array" {
 		return l.array(c)
+	}
+	if fn != nil && fn.Name == "set" {
+		return l.toSet(c)
 	}
 	g := &goast.CallExpr{Fun: paren(l.expr(c.Fun))}
 	if fn != nil && fn.Name == "print" {
@@ -421,7 +433,7 @@ func (l *lowerer) call(c *ast.CallExpr) goast.Expr {
 // array[T, N], and nil otherwise.
 func (l *lowerer) compositeType(fun ast.Expr) goast.Expr {
 	if ix, ok := fun.(*ast.IndexExpr); ok {
-		if base, ok := ix.X.(*ast.Ident); ok && (base.Name == "slice" || base.Name == "dict" || base.Name == "array" || chanDirs[base.Name] != 0) {
+		if base, ok := ix.X.(*ast.Ident); ok && (base.Name == "slice" || base.Name == "dict" || base.Name == "array" || base.Name == "set" || chanDirs[base.Name] != 0) {
 			return l.typ(fun)
 		}
 	}
@@ -457,7 +469,7 @@ func (l *lowerer) array(c *ast.CallExpr) goast.Expr {
 
 func isLit(x ast.Expr) bool {
 	switch x.(type) {
-	case *ast.ListLit, *ast.DictLit:
+	case *ast.ListLit, *ast.DictLit, *ast.SetLit:
 		return true
 	}
 	return false
@@ -497,6 +509,10 @@ func (l *lowerer) lit(x ast.Expr, t goast.Expr, elide bool) goast.Expr {
 	case *ast.DictLit:
 		for i := range x.Keys {
 			cl.Elts = append(cl.Elts, &goast.KeyValueExpr{Key: elt(x.Keys[i], keyType), Value: elt(x.Values[i], eltType)})
+		}
+	case *ast.SetLit:
+		for _, e := range x.Elts {
+			cl.Elts = append(cl.Elts, &goast.KeyValueExpr{Key: elt(e, keyType), Value: emptyValue()})
 		}
 	}
 	return cl

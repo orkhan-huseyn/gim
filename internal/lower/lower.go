@@ -362,6 +362,8 @@ func (l *lowerer) typ(t ast.Expr) goast.Expr {
 		case base == nil:
 		case base.Name == "slice" && len(t.Indices) == 1:
 			return &goast.ArrayType{Elt: l.typ(t.Indices[0])}
+		case base.Name == "set" && len(t.Indices) == 1:
+			return &goast.MapType{Key: l.typ(t.Indices[0]), Value: emptyStruct()}
 		case base.Name == "dict" && len(t.Indices) == 2:
 			return &goast.MapType{Key: l.typ(t.Indices[0]), Value: l.typ(t.Indices[1])}
 		case base.Name == "array" && len(t.Indices) == 2:
@@ -370,8 +372,8 @@ func (l *lowerer) typ(t ast.Expr) goast.Expr {
 			return &goast.ChanType{Dir: chanDirs[base.Name], Value: l.typ(t.Indices[0])}
 		case chanDirs[base.Name] != 0:
 			l.errorf(t, "wrong number of type arguments; write %s[T]", base.Name)
-		case base.Name == "slice" || base.Name == "dict" || base.Name == "array":
-			l.errorf(t, "wrong number of type arguments; write %s", map[string]string{"slice": "slice[T]", "dict": "dict[K, V]", "array": "array[T, N]"}[base.Name])
+		case base.Name == "slice" || base.Name == "dict" || base.Name == "array" || base.Name == "set":
+			l.errorf(t, "wrong number of type arguments; write %s", map[string]string{"slice": "slice[T]", "dict": "dict[K, V]", "array": "array[T, N]", "set": "set[T]"}[base.Name])
 		}
 		// A generic type with type arguments: Stack[int], Pair[K, V].
 		args := make([]goast.Expr, len(t.Indices))

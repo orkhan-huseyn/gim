@@ -29,6 +29,8 @@ func __pun_fmt(format string) string { return format }
 func __pun_zero[T any]() (z T) { return }
 func __pun_try(...any) error { return nil }
 func __pun_fails(...any) error { return nil }
+func __pun_in(x, xs any) bool { return false }
+func __pun_toset(xs any) any { return nil }
 `
 
 func placeholder(name string, args ...goast.Expr) goast.Expr {
@@ -104,6 +106,7 @@ func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 	for {
 		changed := targets(gofiles, info, pkg)
 		changed = lambdas(gofiles, info, pkg, hidden) || changed
+		changed = sets(gofiles, info, pkg) || changed
 		if !comps(gofiles, info, pkg) && !changed {
 			break
 		}
@@ -183,6 +186,9 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 		if r, ok := n.(*goast.RangeStmt); ok {
 			err = rangeStmt(r, info, fset)
 		}
+		if s, ok := n.(*goast.IfStmt); ok {
+			ifIn(s, info)
+		}
 		if a, ok := n.(*goast.AssignStmt); ok && err == nil {
 			err = tryResults(a, info, fset)
 		}
@@ -190,13 +196,22 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 			if _, ok := placeholderArg(x, arrayMark); ok {
 				err = errorAt(fset, x, "cannot find the element type of this array; write its type, for example array[int, 3]([...])")
 			}
+			if _, ok := placeholderArg(x, toSetMark); ok {
+				err = errorAt(fset, x, "set takes a slice, array, dict, channel or iterator")
+			}
 		}
 		if c, ok := n.(*goast.CallExpr); ok {
 			wrapErrors(c, info)
 		}
 		// Children are replaced before Inspect visits them, so nested
 		// literals are replaced too.
-		replaceExprs(n, func(x goast.Expr) goast.Expr { return lit(zeroValue(x, info, qualifier)) })
+		replaceExprs(n, func(x goast.Expr) goast.Expr {
+			x, e := setIn(x, info, fset)
+			if err == nil {
+				err = e
+			}
+			return lit(zeroValue(x, info, qualifier))
+		})
 		return true
 	})
 	return err

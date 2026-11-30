@@ -146,7 +146,7 @@ func TestErrors(t *testing.T) {
 		{"func f():\n    select:\n        case x := 1:\n            pass\n", "t.pun:3:14: a select case must send"},
 		{"func f():\n    c := Channel[int]()\n", "t.pun:2:22: make a channel with make(Channel[T], size)"},
 		{"func f():\n    x := Empty(1)\n", "t.pun:2:15: Empty() takes no arguments"},
-		{"func f():\n    x := a in b\n", "t.pun:2:12: the in operator is not supported yet"},
+		{"func f(xs: slice[int]):\n    x := 1 in xs\n", "t.pun:2: in works on a set or dict for now"},
 		{"func f():\n    for a, b in xs:\n        pass\n", "t.pun:2:5: a for loop over a slice or dict has one target"},
 		{"func f():\n    for x in 5:\n        pass\n", "t.pun:2: cannot iterate over int; use range(n)"},
 		{"func f():\n    p := P(1, X=1)\n", "t.pun:2:12: a struct literal cannot mix keyword and positional arguments"},
