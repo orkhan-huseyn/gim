@@ -21,6 +21,15 @@ export default defineConfig({
         href: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap',
       },
     ],
+    // Cloudflare Web Analytics
+    [
+      'script',
+      {
+        type: 'module',
+        src: 'https://static.cloudflareinsights.com/beacon.min.js',
+        'data-cf-beacon': '{"token": "0b63d07f6c854808afd8db3e1c95ef98"}',
+      },
+    ],
   ],
 
   markdown: {
