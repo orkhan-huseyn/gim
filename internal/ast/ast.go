@@ -158,6 +158,12 @@ type (
 		Keys, Values []Expr
 	}
 
+	// SetLit is {a, b}.
+	SetLit struct {
+		Pos
+		Elts []Expr
+	}
+
 	// ListComp is [Elt for ... if ...].
 	ListComp struct {
 		Pos
@@ -170,6 +176,13 @@ type (
 		Pos
 		Key, Value Expr
 		Clauses    []*Comp
+	}
+
+	// SetComp is {Elt for ... if ...}.
+	SetComp struct {
+		Pos
+		Elt     Expr
+		Clauses []*Comp
 	}
 
 	// Lambda is params -> Body, or params -> followed by an indented Block.
@@ -462,6 +475,8 @@ func (*ListLit) exprNode()        {}
 func (*DictLit) exprNode()        {}
 func (*ListComp) exprNode()       {}
 func (*DictComp) exprNode()       {}
+func (*SetLit) exprNode()         {}
+func (*SetComp) exprNode()        {}
 func (*Lambda) exprNode()         {}
 func (*FuncLit) exprNode()        {}
 func (*FuncType) exprNode()       {}

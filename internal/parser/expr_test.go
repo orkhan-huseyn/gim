@@ -84,6 +84,8 @@ func TestExpr(t *testing.T) {
 		{"{}", "(dict)"},
 		{`{"a": 1, "b": 2}`, `(dict (: "a" 1) (: "b" 2))`},
 		{"[\n    1,\n    2,\n]", "(list 1 2)"},
+		{`{"a", "b",}`, `(set "a" "b")`},
+		{"{x}", "(set x)"},
 
 		// comprehensions
 		{"[x * 2 for x in xs]", "(listcomp (* x 2) (for (x) xs))"},
@@ -92,6 +94,7 @@ func TestExpr(t *testing.T) {
 		{"[x * y for x in a for y in b if x if y]",
 			"(listcomp (* x y) (for (x) a) (for (y) b) (if x) (if y))"},
 		{"{k: len(k) for k in names}", "(dictcomp k (call len k) (for (k) names))"},
+		{"{w for w in words if w}", "(setcomp w (for (w) words) (if w))"},
 		{"[x for x in a or b]", "(listcomp x (for (x) (or a b)))"},
 
 		// lambdas

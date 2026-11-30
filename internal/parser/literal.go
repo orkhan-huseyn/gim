@@ -31,6 +31,9 @@ func (p *parser) dictLit() ast.Expr {
 		return &ast.DictLit{Pos: ps}
 	}
 	k := p.expr()
+	if !p.is(":") {
+		return p.setLit(ps, k)
+	}
 	p.expect(":")
 	v := p.expr()
 	if p.is("for") {
@@ -46,6 +49,21 @@ func (p *parser) dictLit() ast.Expr {
 	}
 	p.expect("}")
 	return d
+}
+
+// setLit parses the rest of {a, b} or {x for ...} after the first element.
+func (p *parser) setLit(ps ast.Pos, first ast.Expr) ast.Expr {
+	if p.is("for") {
+		c := &ast.SetComp{Pos: ps, Elt: first, Clauses: p.compClauses()}
+		p.expect("}")
+		return c
+	}
+	s := &ast.SetLit{Pos: ps, Elts: []ast.Expr{first}}
+	for p.got(",") && !p.is("}") {
+		s.Elts = append(s.Elts, p.expr())
+	}
+	p.expect("}")
+	return s
 }
 
 // compClauses parses "for ... in ..." and "if ..." clauses. The first is a for.

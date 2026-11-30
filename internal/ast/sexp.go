@@ -64,6 +64,10 @@ func Sexp(n any) string {
 			kvs = append(kvs, list(":", Sexp(n.Keys[i]), Sexp(n.Values[i])))
 		}
 		return list("dict", kvs...)
+	case *SetLit:
+		return list("set", exprs(n.Elts))
+	case *SetComp:
+		return list("setcomp", Sexp(n.Elt), comps(n.Clauses))
 	case *ListComp:
 		return list("listcomp", Sexp(n.Elt), comps(n.Clauses))
 	case *DictComp:
