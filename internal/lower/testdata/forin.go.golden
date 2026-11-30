@@ -39,4 +39,14 @@ func main() {
 	}
 //line forin.pun:17
 	fmt.Println(keyLengths(nil))
+//line forin.pun:18
+	for i := 0; i < 10; i += 3 {
+//line forin.pun:19
+		fmt.Println(i)
+	}
+//line forin.pun:20
+	for i := len("abc") - 1; i > (-1); i -= 1 {
+//line forin.pun:21
+		fmt.Println(i)
+	}
 }

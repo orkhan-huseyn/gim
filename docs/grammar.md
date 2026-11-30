@@ -428,6 +428,11 @@ ExpressionList = Expression { "," Expression } .
   check verifies them.
 - `ForTargets` can be `_`. `for i in range(n)`, `for i, v in enumerate(xs)` and
   `for k, v in m.items()` are ordinary `ForStmt`s. Lowering handles them.
+- `range(n)` counts from 0 to `n - 1` and `range(a, b)` from `a` to
+  `b - 1`. `range(a, b, step)` adds `step` each time. The step is a
+  non-zero integer constant; a negative step counts down while the value is
+  greater than `b`: `range(len(xs) - 1, -1, -1)` gives the indexes of `xs`
+  from last to first.
 - `for x in xs` gives the elements of a slice or array, the keys of a dict, the
   values of a channel or iterator, and the chars of a string, as Go's `range`
   does. Lowering finds the type with `go/types`.

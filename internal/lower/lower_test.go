@@ -130,6 +130,8 @@ func TestExprs(t *testing.T) {
 func TestErrors(t *testing.T) {
 	cases := []struct{ src, want string }{
 		{"func f():\n    x := []\n", "t.pun:2:10: an empty slice needs a type"},
+		{"func f(n: int):\n    for i in range(0, 9, n):\n        pass\n", "t.pun:2:26: the step of range must be an integer constant, such as 2 or -1"},
+		{"func f():\n    for i in range(0, 9, 0):\n        pass\n", "t.pun:2:26: the step of range cannot be 0"},
 		{"func f():\n    x := [1, \"a\"]\n", "t.pun:2: cannot find the element type of this literal"},
 		{"func f():\n    x := {}\n", "t.pun:2:10: an empty dict needs a type"},
 		{"func f(x: any):\n    f([])\n", "t.pun:2: an empty slice needs a type"},

@@ -203,6 +203,8 @@ func (l *lowerer) forStmt(s *ast.ForStmt) goast.Stmt {
 				Post: &goast.IncDecStmt{X: t0, Tok: token.INC},
 				Body: body,
 			}
+		case fn != nil && fn.Name == "range" && nt == 1 && na == 3:
+			return l.rangeStep(call, t0, body)
 		case fn != nil && fn.Name == "enumerate" && nt == 2 && na == 1:
 			return &goast.RangeStmt{Key: t0, Value: id(s.Targets[1].Name), Tok: token.DEFINE, X: l.expr(call.Args[0]), Body: body}
 		case sel != nil && sel.Sel.Name == "items" && nt == 2 && na == 0:
@@ -218,6 +220,33 @@ func (l *lowerer) forStmt(s *ast.ForStmt) goast.Stmt {
 	// Pass 2 picks key or value from the type of the iterated value: for
 	// x in xs gives the elements of a slice but the keys of a dict.
 	return &goast.RangeStmt{Key: id("_"), Value: t0, Tok: token.DEFINE, X: placeholder("__pun_iter", l.expr(s.Iter)), Body: body}
+}
+
+// rangeStep lowers range(a, b, step). The step must be a non-zero integer
+// constant, so its sign picks the comparison: i < b counts up, i > b down.
+func (l *lowerer) rangeStep(call *ast.CallExpr, t0 *goast.Ident, body *goast.BlockStmt) goast.Stmt {
+	step := call.Args[2]
+	neg := false
+	if u, ok := step.(*ast.UnaryExpr); ok && u.Op == "-" {
+		neg, step = true, u.X
+	}
+	lit, ok := step.(*ast.BasicLit)
+	if !ok || lit.Kind != lexer.Int {
+		l.errorf(call.Args[2], "the step of range must be an integer constant, such as 2 or -1")
+	}
+	if n, err := strconv.ParseInt(strings.ReplaceAll(lit.Value, "_", ""), 0, 64); err == nil && n == 0 {
+		l.errorf(call.Args[2], "the step of range cannot be 0")
+	}
+	cmp, post := token.LSS, token.ADD_ASSIGN
+	if neg {
+		cmp, post = token.GTR, token.SUB_ASSIGN
+	}
+	return &goast.ForStmt{
+		Init: &goast.AssignStmt{Lhs: []goast.Expr{t0}, Tok: token.DEFINE, Rhs: []goast.Expr{l.expr(call.Args[0])}},
+		Cond: &goast.BinaryExpr{X: t0, Op: cmp, Y: paren(l.expr(call.Args[1]))},
+		Post: &goast.AssignStmt{Lhs: []goast.Expr{t0}, Tok: post, Rhs: []goast.Expr{&goast.BasicLit{Kind: token.INT, Value: lit.Value}}},
+		Body: body,
+	}
 }
 
 func (l *lowerer) exprs(xs []ast.Expr) []goast.Expr {
