@@ -1,3 +1,5 @@
+import strings, time
+
 struct Point:
     X: int
     Y: int
@@ -25,3 +27,8 @@ type Celsius float64
 
 func toCelsius(f: ref float64) -> ref Celsius:
     return (ref Celsius)(f)
+
+func zeros() -> ref strings.Builder:
+    var t = time.Time()
+    print(t.IsZero())
+    return ref strings.Builder()

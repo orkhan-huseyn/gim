@@ -124,6 +124,29 @@ func (l *lowerer) enumMember(x *ast.SelectorExpr) goast.Expr {
 	return nil
 }
 
+// goStruct reports whether x is pkg.T for a struct type T of an imported
+// package, so that pkg.T() is the zero value pkg.T{}.
+func (l *lowerer) goStruct(x ast.Expr) bool {
+	sel, ok := x.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	p, ok := sel.X.(*ast.Ident)
+	if !ok || l.pkgs[p.Name] == "" {
+		return false
+	}
+	pkg, err := l.importer.Import(l.pkgs[p.Name])
+	if err != nil {
+		return false // go build reports the missing package
+	}
+	tn, ok := pkg.Scope().Lookup(sel.Sel.Name).(*types.TypeName)
+	if !ok {
+		return false
+	}
+	_, isStruct := tn.Type().Underlying().(*types.Struct)
+	return isStruct
+}
+
 // goEnumMember lowers pkg.T.M, where T is a type of the imported package pkg.
 // The members of T are its exported constants of type T in pkg; a constant
 // named T_M, as Pun makes them, is the member M. pkg.T.values is a slice of the

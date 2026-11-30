@@ -551,7 +551,9 @@ Literal    = int_lit | float_lit | string_lit | fstring_lit
 - A call is a struct literal when it has keyword arguments, or when it calls a
   struct declared in the package: `Point(X=1, Y=2)` is `Point{X: 1, Y: 2}`,
   `Point(1, 2)` is `Point{1, 2}` and `ref Node(Value=1)` is `&Node{Value: 1}`.
-  A struct literal cannot mix keyword and positional arguments.
+  A struct literal cannot mix keyword and positional arguments. A struct type
+  of an imported package with no arguments is its zero value:
+  `bytes.Buffer()` is `bytes.Buffer{}`.
 - `identifier "=" Expression` in a call is a keyword argument. Only struct
   literals accept it.
 

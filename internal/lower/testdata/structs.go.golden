@@ -2,56 +2,70 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+	"time"
+)
 
-//line structs.pun:1
+//line structs.pun:3
 type Point struct {
 	X int
 	Y int
 }
 
-//line structs.pun:5
+//line structs.pun:7
 type Node struct {
 	Value int
 	Next  *Node
 }
 
-//line structs.pun:9
-func (p *Point) Move(dx int, dy int) {
-//line structs.pun:10
-	p.X += dx
 //line structs.pun:11
+func (p *Point) Move(dx int, dy int) {
+//line structs.pun:12
+	p.X += dx
+//line structs.pun:13
 	p.Y += dy
 }
 
-//line structs.pun:13
+//line structs.pun:15
 func (p Point) Sum() int {
-//line structs.pun:14
+//line structs.pun:16
 	return p.X + p.Y
 }
 
-//line structs.pun:16
-func main() {
-//line structs.pun:17
-	p := Point{1, 2}
 //line structs.pun:18
-	q := &p
+func main() {
 //line structs.pun:19
-	q.Move(10, 10)
+	p := Point{1, 2}
 //line structs.pun:20
-	n := &Node{Value: p.Sum(), Next: nil}
+	q := &p
 //line structs.pun:21
-	if n.Next == nil {
+	q.Move(10, 10)
 //line structs.pun:22
+	n := &Node{Value: p.Sum(), Next: nil}
+//line structs.pun:23
+	if n.Next == nil {
+//line structs.pun:24
 		fmt.Println(*q, n.Value)
 	}
 }
 
-//line structs.pun:24
+//line structs.pun:26
 type Celsius float64
 
-//line structs.pun:26
+//line structs.pun:28
 func toCelsius(f *float64) *Celsius {
-//line structs.pun:27
+//line structs.pun:29
 	return (*Celsius)(f)
+}
+
+//line structs.pun:31
+func zeros() *strings.Builder {
+//line structs.pun:32
+	var t = time.Time{}
+//line structs.pun:33
+	fmt.Println(t.IsZero())
+//line structs.pun:34
+	return &strings.Builder{}
 }

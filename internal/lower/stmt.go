@@ -378,7 +378,7 @@ func (l *lowerer) structLit(c *ast.CallExpr) goast.Expr {
 	if ix, ok := fun.(*ast.IndexExpr); ok {
 		fun = ix.X // a generic struct: Stack[int]()
 	}
-	if fn, ok := fun.(*ast.Ident); keywords == 0 && !(ok && l.structs[fn.Name]) {
+	if fn, ok := fun.(*ast.Ident); keywords == 0 && !(ok && l.structs[fn.Name]) && !(len(c.Args) == 0 && l.goStruct(fun)) {
 		return nil
 	}
 	lit := &goast.CompositeLit{Type: l.typ(c.Fun)}
