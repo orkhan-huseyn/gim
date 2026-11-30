@@ -16,4 +16,4 @@ func main():
         print("error:", err)
 
     if os.Remove("no-such-file.txt") fails as err:
-        print("cannot remove:", err)
+        print("missing file:", os.IsNotExist(err))
