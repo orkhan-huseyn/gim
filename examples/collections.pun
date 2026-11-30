@@ -1,4 +1,4 @@
-# Lists, dicts and arrays: the Go slice, map and array.
+# Slices, dicts, sets and arrays: the Go slice, map and array.
 
 import sort
 import time
@@ -30,11 +30,11 @@ func main():
     print(slice[float64]([1, 2]), array[int, 3]([1, 2, 3]))
     print(slice[byte]("hi"))
 
-    # A set: dict keys with Empty values, Go's map[string]struct{}.
-    seen := dict[str, Empty]()
+    # A set: unique values, Go's map[string]struct{}.
+    seen := set[str]()
     for w in ["a", "b", "a"]:
-        seen[w] = Empty()
-    print(len(seen))
+        seen.add(w)
+    print(len(seen), "a" in seen, seen.equal({"a", "b"}))
 
     points := [ref Point(1, 2), nil]
     print(deref points[0], points[1] is nil)

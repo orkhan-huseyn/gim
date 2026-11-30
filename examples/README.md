@@ -29,7 +29,7 @@ with `PORT=8080 pun run examples/server.pun`.
 | `generics.pun` | type parameters, constraints, type sets, generic structs |
 | `goenums.pun` | typed constants of Go packages (`time`, `reflect`, `go/token`) as enums |
 | `structs.pun` | structs, methods, `ref` and `deref`, `String()` |
-| `collections.pun` | slices, dicts and arrays, typed literals |
+| `collections.pun` | slices, dicts, sets and arrays, typed literals |
 | `linkedlist.pun` | `ref` pointers, `nil`, pointer receivers |
 | `lambdas.pun` | `x -> expr`, block lambdas, types from the target |
 | `comprehensions.pun` | slice and dict comprehensions, `enumerate`, f-strings |

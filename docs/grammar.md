@@ -90,7 +90,7 @@ nil
 ```
 
 `enum` declares an enum (§3). Built-in names such as `print`, `len`, `range`,
-`slice`, `dict`, `str`, `char` and `cap` are identifiers, not keywords.
+`slice`, `dict`, `set`, `str`, `char` and `cap` are identifiers, not keywords.
 
 ### 1.6 Operators and punctuation
 
@@ -354,6 +354,9 @@ ParamType = [ "*" ] Type .
   arguments. The `N` of `array` is a constant expression. `array([1, 2, 3])`
   counts its elements and takes their type: it is `[...]int{1, 2, 3}`, an
   `array[int, 3]`.
+- `set[T]` is a set of unique values, Go's `map[T]struct{}`. `T` must be
+  comparable, as a Go map key. Go code can use a Pun set, and Pun code can
+  use a Go `map[T]struct{}` as a set (§6.5).
 - `str`, `int`, `float64` and the other basic types are identifiers. `str` is
   Go's `string` and `char` is Go's `rune`; `str(x)` and `char(x)` convert.
 - `Empty` is the empty struct, Go's `struct{}`, and `Empty()` is its value
@@ -510,7 +513,8 @@ Call       = "(" [ Argument { "," Argument } [ "," ] ] ")" .
 Argument   = Expression | "*" Expression | identifier "=" Expression .
 
 Operand    = Literal | identifier | "(" Expression ")" | NamedExpr
-           | ListLit | DictLit | ListComp | DictComp | FuncLit .
+           | ListLit | DictLit | SetLit | ListComp | DictComp | SetComp
+           | FuncLit .
 NamedExpr  = "(" identifier ":=" Expression ")" .
 Literal    = int_lit | float_lit | string_lit | fstring_lit
            | "true" | "false" | "nil" .
@@ -545,13 +549,18 @@ Literal    = int_lit | float_lit | string_lit | fstring_lit
 - `identifier "=" Expression` in a call is a keyword argument. Only struct
   literals accept it.
 
-### 6.3 Slice and dict literals
+### 6.3 Slice, dict and set literals
 
 ```ebnf
 ListLit  = "[" [ Expression { "," Expression } [ "," ] ] "]" .
 DictLit  = "{" [ KeyValue { "," KeyValue } [ "," ] ] "}" .
 KeyValue = Expression ":" Expression .
+SetLit   = "{" Expression { "," Expression } [ "," ] "}" .
 ```
+
+- `{a, b}` is a set literal and `{k: v}` is a dict literal: the parser reads
+  the first expression, then looks for `:`. `{}` is an empty dict, or an empty
+  set when its target is a set type: `var seen: set[str] = {}`.
 
 - A slice literal is a Go slice and a dict literal is a Go map. The element
   types come from the elements, as in a generic call: `[1, 2.5]` is
@@ -585,6 +594,7 @@ KeyValue = Expression ":" Expression .
 ```ebnf
 ListComp = "[" Expression CompFor { CompFor | CompIf } "]" .
 DictComp = "{" Expression ":" Expression CompFor { CompFor | CompIf } "}" .
+SetComp  = "{" Expression CompFor { CompFor | CompIf } "}" .
 CompFor  = "for" ForTargets "in" OrExpr .
 CompIf   = "if" OrExpr .
 ```
@@ -597,13 +607,51 @@ CompIf   = "if" OrExpr .
   `for i, v in enumerate(xs)`, `for k, v in m.items()`, `for i in range(n)`.
 - The element type comes from the expression. `[x * 2 for x in xs if x > 0]`
   lowers to a function that appends to a `[]int` in a loop and returns it;
-  a dict comprehension fills a `map[K]V`.
+  a dict comprehension fills a `map[K]V` and a set comprehension a
+  `map[T]struct{}`.
 - With a target (§6.3), a comprehension builds the target type instead:
   `var all: slice[any] = [n for n in range(3)]` appends to a `[]any`. The
   elements must be assignable to the element type; numbers are not
   converted, so an `int` element needs `float64(x)` for a `slice[float64]`.
 
-### 6.5 Lambdas
+
+### 6.5 Sets
+
+`set[T]` is Go's `map[T]struct{}`. Each operation lowers to plain Go:
+
+| Pun | Go |
+|---|---|
+| `s := {"a", "b"}` | `s := map[string]struct{}{"a": struct{}{}, "b": struct{}{}}` |
+| `s := set[str]()` | `s := map[string]struct{}{}` |
+| `s := set(xs)` | a loop that adds each element of `xs` |
+| `s.add(x)` | `s[x] = struct{}{}` |
+| `s.remove(x)` | `delete(s, x)` |
+| `s.clear()` | `clear(s)` |
+| `s.update(t)` | `maps.Copy(s, t)` |
+| `s.copy()` | `maps.Clone(s)` |
+| `s.equal(t)` | `maps.Equal(s, t)` |
+| `if x in s:` | `if _, ok := s[x]; ok {` |
+| `len(s)`, `for x in s:` | `len(s)`, `for x := range s` |
+
+- `set(xs)` takes a slice, an array, a dict (its keys), a channel or an
+  iterator such as `iter.Seq[T]`. `set()` is an error; an empty set needs a
+  type: `set[int]()`.
+- `s.union(t)`, `s.intersection(t)` and `s.difference(t)` make a new set.
+  `s.issubset(t)` and `s.issuperset(t)` report whether every element of one
+  set is in the other. They lower to a function literal with a loop.
+- `add`, `remove`, `update` and `clear` change the set. `add` is a statement.
+- `x in s` and `x not in s` work on sets and dicts (the keys). In other
+  expressions than the condition of an `if`, `x in s` lowers to a function
+  literal.
+- A set has no order, as a Go map: `for x in s` gives the elements in a
+  random order.
+- `var s: set[int]` is a nil set, as a nil Go map: `s.add(1)` panics. Use
+  `set[int]()` or a literal.
+- `==` is not valid for sets, as for Go maps. Use `s.equal(t)`.
+- A named set type with its own method `add` (or any other set method name)
+  keeps its method.
+
+### 6.6 Lambdas
 
 ```ebnf
 Lambda       = LambdaParams "->" ( Expression
@@ -638,7 +686,7 @@ LambdaParam  = identifier [ ":" Type ] .
   and that form starts with `func`. Thus, the rule has no conflicts.
 - An expression body cannot be an assignment. Use a block for statements.
 
-### 6.6 Function literals
+### 6.7 Function literals
 
 ```ebnf
 FuncLit = "func" Signature Block .

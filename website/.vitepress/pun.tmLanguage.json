@@ -138,7 +138,7 @@
     },
     "type": {
       "name": "support.type.pun",
-      "match": "\\b(str|char|bool|byte|int|int8|int16|int32|int64|uint|uint8|uint16|uint32|uint64|uintptr|float32|float64|complex64|complex128|error|any|slice|dict|array|Channel|SendChannel|ReceiveChannel|Empty)\\b"
+      "match": "\\b(str|char|bool|byte|int|int8|int16|int32|int64|uint|uint8|uint16|uint32|uint64|uintptr|float32|float64|complex64|complex128|error|any|slice|dict|set|array|Channel|SendChannel|ReceiveChannel|Empty)\\b"
     },
     "call": {
       "match": "\\b([A-Za-z_]\\w*)(?=\\s*(\\[[^\\]]*\\])?\\()",

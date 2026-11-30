@@ -20,7 +20,7 @@ type Celsius float64
 ```
 
 Built-in types: `int`, `float64`, `bool`, `str`, `char`, `byte`,
-`slice[T]`, `array[T, N]`, `dict[K, V]`. Names that start with an uppercase
+`slice[T]`, `array[T, N]`, `dict[K, V]`, `set[T]`. Names that start with an uppercase
 letter are public, as in Go.
 
 ## Functions
@@ -67,10 +67,10 @@ switch day:
         print("weekday")
 ```
 
-## Slices and dicts
+## Slices, dicts and sets
 
-`slice[T]` is a Go slice. `dict[K, V]` is a Go map. Comprehensions become
-plain Go loops.
+`slice[T]` is a Go slice. `dict[K, V]` is a Go map. `set[T]` is a Go
+`map[T]struct{}`. Comprehensions become plain Go loops.
 
 ```
 nums := [3, 1, 4, 1, 5]
@@ -84,6 +84,11 @@ for name, age in ages.items():
 
 squares := [x * x for x in nums if x % 2 == 1]
 doubled := {k: v * 2 for k, v in ages.items()}
+
+seen := {"ann", "bob"}
+seen.add("eve")
+if "ann" in seen:
+    print("ann was here")
 
 for i, v in enumerate(nums):
     print(i, v)
@@ -235,6 +240,7 @@ select:
 | `func f(a int) int { }` | `func f(a: int) -> int:` |
 | `string`, `rune` | `str`, `char` |
 | `[]T`, `map[K]V` | `slice[T]`, `dict[K, V]` |
+| `map[T]struct{}` as a set | `set[T]` |
 | `*T`, `&x`, `*p` | `ref T`, `ref x`, `deref p` |
 | `p == nil` | `p is nil` |
 | `&&` `\|\|` `!` | `and` `or` `not` |
