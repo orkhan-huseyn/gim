@@ -78,7 +78,7 @@ Recursion, loops and tuple assignment.
 
 ### Collections
 
-Slices, dicts, sets and arrays, and typed literals.
+Slices, dicts, sets and arrays, typed literals, and `in`.
 
 ::: code-group
 

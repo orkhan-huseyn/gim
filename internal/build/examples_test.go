@@ -22,7 +22,7 @@ var examples = map[string]string{
 	"collatz":        "1 0\n2 1\n3 7\n4 2\n5 5\n6 8\n7 16\n8 3\n9 19\n10 6\n",
 	"errors":         "42 <nil>\nerror: double abc: strconv.Atoi: parsing \"abc\": invalid syntax\nmissing file: true\n",
 	"linkedlist":     "size: 5 sum: 15\n5\n4\n3\n2\n1\nreversed:\n1\n2\n3\n4\n5\n",
-	"collections":    "[2 3 5 7 11] 5\n[1 2.5]\nann 31\nbob 27\ncy 40\n[9 7] 0\n[1 2] [1 2 3]\n[104 105]\n2 true true\n{1 2} true\n[1s 2m0s]\n",
+	"collections":    "[2 3 5 7 11] 5\n[1 2.5]\nann 31\nbob 27\ncy 40\n[9 7] 0\n[1 2] [1 2 3]\n[104 105]\n2 true true\ntrue true true false\n{1 2} true\n[1s 2m0s]\n",
 	"shapes":         "rect 1.00\ncircle 3.14\nrect 12.00\n21.5°C\n5\n[1 2]\n",
 	"typeswitch":     "nothing\nan integer: 42\na string of length 3\na shape with area 9.0\nan error: oops\na float64\n2 true\nbad number: x\n20\n",
 	"targets":        "[1 2] 0\n0 [1 2.5]\n[0.5 0.5 0.5]\n[ann]\n[1 2 3] 3\n",

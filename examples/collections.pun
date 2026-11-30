@@ -36,6 +36,9 @@ func main():
         seen.add(w)
     print(len(seen), "a" in seen, seen.equal({"a", "b"}))
 
+    # in also works on slices, arrays and strings.
+    print(7 in primes, 4 not in primes, "nn" in "ann", 'z' in "ann")
+
     points := [ref Point(1, 2), nil]
     print(deref points[0], points[1] is nil)
     print([time.Second, 2 * time.Minute])
