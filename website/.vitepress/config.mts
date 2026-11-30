@@ -81,6 +81,13 @@ export default defineConfig({
           { text: 'Playground', link: '/playground' },
         ],
       },
+      {
+        text: 'Standard library',
+        items: [
+          { text: 'Overview', link: '/stdlib/' },
+          { text: 'Set', link: '/stdlib/set' },
+        ],
+      },
     ],
 
     outline: { level: 2, label: 'On this page' },
