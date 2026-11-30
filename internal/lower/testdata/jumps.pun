@@ -21,3 +21,10 @@ func main():
     goto loop
     done:
     pass
+
+func firstEven(xs: slice[int]) -> int:
+    i := 0
+    while true:
+        if xs[i] % 2 == 0:
+            return xs[i]
+        i += 1

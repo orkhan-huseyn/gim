@@ -59,7 +59,11 @@ func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 	case *ast.IfStmt:
 		return []goast.Stmt{l.ifStmt(s)}
 	case *ast.WhileStmt:
-		return []goast.Stmt{&goast.ForStmt{Cond: l.expr(s.Cond), Body: l.block(s.Body)}}
+		loop := &goast.ForStmt{Cond: l.expr(s.Cond), Body: l.block(s.Body)}
+		if id, ok := s.Cond.(*ast.Ident); ok && id.Name == "true" {
+			loop.Cond = nil // for {}: Go counts it as a terminating statement, for true {} not
+		}
+		return []goast.Stmt{loop}
 	case *ast.ForStmt:
 		return []goast.Stmt{l.forStmt(s)}
 	case *ast.SwitchStmt:

@@ -45,3 +45,19 @@ loop:
 //line jumps.pun:22
 done:
 }
+
+//line jumps.pun:25
+func firstEven(xs []int) int {
+//line jumps.pun:26
+	i := 0
+//line jumps.pun:27
+	for {
+//line jumps.pun:28
+		if (xs[i] % 2) == 0 {
+//line jumps.pun:29
+			return xs[i]
+		}
+//line jumps.pun:30
+		i += 1
+	}
+}
