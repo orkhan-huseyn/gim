@@ -395,7 +395,8 @@ FallthroughStmt = "fallthrough" .
 GotoStmt     = "goto" identifier .
 
 CompoundStmt = IfStmt | WhileStmt | ForStmt | SwitchStmt | SelectStmt | LabeledStmt .
-IfStmt       = "if" Expression Block { "elif" Expression Block } [ "else" Block ] .
+IfStmt       = "if" Condition Block { "elif" Condition Block } [ "else" Block ] .
+Condition    = Expression | Primary "fails" [ "as" identifier ] .
 WhileStmt    = "while" Expression Block .
 ForStmt      = "for" ForTargets "in" Expression Block .
 ForTargets   = identifier [ "," identifier ] .
@@ -446,6 +447,11 @@ ExpressionList = Expression { "," Expression } .
   they are allowed.
 - There are no one-line blocks. `if x: return` is an error. The block always
   starts on a new line.
+- `if f() fails as err:` runs the block when the call returns an error that
+  is not nil: `if err := f(); err != nil {`. The `Primary` must be a call
+  that returns only `error`. `as err` names the error in the `if`, `elif`
+  and `else` blocks. Without it, the error has no name. `fails` has this
+  meaning only here; elsewhere it is an ordinary name.
 
 ---
 
@@ -495,7 +501,8 @@ Term       = AsExpr { ( "*" | "/" | "//" | "%" ) AsExpr } .
 AsExpr     = Unary { ( "as" | "as?" ) Type } .
 Unary      = ( "-" | "+" | "^" | "ref" | "deref" | "<-" ) Unary | Primary .
 
-Primary    = Operand { Selector | Index | Call } .
+Primary    = Operand { Selector | Index | Call } [ Try ] .
+Try        = "?" [ Expression ] .
 Selector   = "." identifier .
 Index      = "[" ( Slice | TypeArg { "," TypeArg } [ "," ] ) "]" .
 Slice      = [ Expression ] ":" [ Expression ] [ "," "cap" "=" Expression ] .
@@ -513,6 +520,15 @@ Literal    = int_lit | float_lit | string_lit | fstring_lit
   `T`. `as` binds tighter than `*`, so `x as int + 1` is `(x as int) + 1`.
 - `v, ok := x as? T` is `v, ok := x.(T)`. `as?` is valid only as the one value
   of an assignment with two targets. `as?` is one token: no space before `?`.
+- `f()?` returns the error of the call to the caller. The `?` comes right
+  after the `)` of a call whose last result is `error`, and the function
+  must have `error` as its last result. `x := f()?` is `x, err := f()`,
+  then `if err != nil { return <zero values>, err }`. A call used as a
+  statement is `if err := f(); err != nil {`. An expression after `?` is
+  returned instead of the error, and `err` in it is the error of the call:
+  `f()? e"load {path}: {err}"`. `?` is valid only on the outer call of an
+  expression statement, or of the one value on the right of `:=` or `=`.
+  It is not valid in a lambda yet.
 - `is` and `is not` compare with `nil` only. A later check verifies this.
 - `NamedExpr` is valid only in the condition of `if`, `elif`, `while` and
   `switch`. It becomes the Go init statement: `if (v := f()) > 0:` becomes

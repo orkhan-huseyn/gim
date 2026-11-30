@@ -179,24 +179,31 @@ http.HandleFunc("/hello", (w, r) ->
 
 ## Errors
 
-Errors are values, as in Go. An e-string makes an error and wraps any
-`error` value in it.
+Errors are values, as in Go. `?` after a call returns the error to the
+caller, with zero values for the other results. An expression after `?`
+is returned instead; in it, `err` is the error of the call. An e-string
+makes an error and wraps any `error` value in it.
 
 ```
 import os
 
 func loadConfig(path: str) -> (slice[byte], error):
-    data, err := os.ReadFile(path)
-    if err is not nil:
-        return nil, e"read config {path}: {err}"
+    data := os.ReadFile(path)? e"read config {path}: {err}"
     return data, nil
-
-func main():
-    f, err := os.Open("log.txt")
-    if err is not nil:
-        panic(err)
-    defer f.Close()
 ```
+
+`fails` handles the error where it happens, and the function goes on:
+
+```
+for path in paths:
+    if os.Remove(path) fails as err:
+        print("skip:", err)
+        continue
+    print("removed", path)
+```
+
+The Go form works too: `data, err := os.ReadFile(path)`, then
+`if err is not nil:`.
 
 ## Goroutines and channels
 
@@ -238,3 +245,5 @@ select:
 | `const ( A = iota … )` | `enum T:` |
 | `fmt.Sprintf` / `fmt.Errorf` | `f"…"` / `e"…"` |
 | `fmt.Println` | `print` |
+| `x, err := f()` + `if err != nil { return …, err }` | `x := f()?` |
+| `if err := f(); err != nil {` | `if f() fails as err:` |

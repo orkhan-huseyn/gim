@@ -1,11 +1,10 @@
-# Errors are values, as in Go. There is no try/except.
-import strconv
+# Errors are values, as in Go. ? returns an error to the caller, and
+# fails handles it where it happens.
+import os, strconv
 
 # double parses s and doubles it. It returns an error if s is not a number.
 func double(s: str) -> (int, error):
-    n, err := strconv.Atoi(s)
-    if err is not nil:
-        return 0, err
+    n := strconv.Atoi(s)? e"double {s}: {err}"
     return n * 2, nil
 
 func main():
@@ -15,3 +14,6 @@ func main():
     _, err = double("abc")
     if err is not nil:
         print("error:", err)
+
+    if os.Remove("no-such-file.txt") fails as err:
+        print("cannot remove:", err)

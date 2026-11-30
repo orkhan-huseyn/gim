@@ -107,6 +107,10 @@
           "match": "\\b(if|elif|else|for|while|switch|case|default|select|break|continue|return|goto|fallthrough|go|defer|pass)\\b"
         },
         {
+          "name": "keyword.control.pun",
+          "match": "(?<=\\) )fails\\b"
+        },
+        {
           "name": "keyword.control.import.pun",
           "match": "\\b(import|from)\\b"
         },
