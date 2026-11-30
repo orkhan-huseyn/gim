@@ -38,6 +38,7 @@ export default defineConfig({
       { text: 'Learn', link: '/learn' },
       { text: 'Get started', link: '/start' },
       { text: 'Examples', link: '/examples' },
+      { text: 'Playground', link: '/playground' },
     ],
 
     sidebar: [
@@ -47,6 +48,7 @@ export default defineConfig({
           { text: 'Get started', link: '/start' },
           { text: 'Syntax tour', link: '/learn' },
           { text: 'Examples', link: '/examples' },
+          { text: 'Playground', link: '/playground' },
         ],
       },
     ],
