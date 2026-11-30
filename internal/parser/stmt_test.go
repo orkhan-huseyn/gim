@@ -70,6 +70,12 @@ func TestStmt(t *testing.T) {
 			"(typeswitch v x (case (int str) (block a)) (case (nil) (block b)) (default (block c)))"},
 		{"switch type(f()):\n    case ref T:\n        a", "(typeswitch _ (call f) (case ((ref T)) (block a)))"},
 		{"v, ok := x as? T", "(:= (v ok) (as? x T))"},
+		{"data := f(p)?", "(:= data (? (call f p) _))"},
+		{"f()? e\"load {p}: {err}\"", "(? (call f) (estring \"load \" (p \"\") \": \" (err \"\") \"\"))"},
+		{"a, b = o.f()? ErrX", "(= (a b) (? (call (. o f)) ErrX))"},
+		{"if f() fails as err:\n    a\nelif g() fails:\n    b",
+			"(if (fails (call f) err) (block a) (block (if (fails (call g) _) (block b))))"},
+		{"fails := 1", "(:= fails 1)"},
 		{"go f(x)", "(go (call f x))"},
 		{"defer mu.Unlock()", "(defer (call (. mu Unlock)))"},
 		{"go func():\n    a", "(go (func () () (block a)))"},
@@ -216,6 +222,9 @@ func g():
 func TestFileErrors(t *testing.T) {
 	cases := []struct{ src, want string }{
 		{"func f():\n    if a: b\n", "t.pun:2:11: expected newline after ':'"},
+		{"func f():\n    x := y?\n", "t.pun:2:11: ? comes after the ) of a call"},
+		{"func f():\n    x := f() ?\n", "t.pun:2:14: put ? immediately after the ) of the call"},
+		{"func f():\n    if a and f() fails:\n        pass\n", "t.pun:2:18: fails comes after a call that is the whole condition"},
 		{"func f():\nx\n", `t.pun:2:1: expected an indented block, found "x"`},
 		{"func f():\n    a\n        b\n", "t.pun:3:9: unexpected indent"},
 		{"func f():\n    a, b\n", "t.pun:2:9: expected := or =, found newline"},

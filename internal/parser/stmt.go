@@ -160,6 +160,18 @@ func (p *parser) exprList() []ast.Expr {
 func (p *parser) ifStmt() ast.Stmt {
 	s := &ast.IfStmt{Pos: pos(p.next())}
 	s.Cond = p.expr()
+	if t := p.tok(); t.Kind == lexer.Ident && t.Text == "fails" {
+		call, ok := s.Cond.(*ast.CallExpr)
+		if !ok {
+			p.errorf(t, "fails comes after a call that is the whole condition, as in if f() fails:")
+		}
+		p.next()
+		f := &ast.FailsExpr{Pos: pos(t), Call: call}
+		if p.got("as") {
+			f.Name = p.ident()
+		}
+		s.Cond = f
+	}
 	s.Body = p.block()
 	switch {
 	case p.is("elif"):

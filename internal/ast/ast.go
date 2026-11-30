@@ -124,6 +124,22 @@ type (
 		OK      bool
 	}
 
+	// TryExpr is Call? or Call? Err. Err is the error to return instead of
+	// the error of the call, or nil.
+	TryExpr struct {
+		Pos
+		Call *CallExpr
+		Err  Expr
+	}
+
+	// FailsExpr is Call fails as Name, the whole condition of an if or elif.
+	// Name can be nil.
+	FailsExpr struct {
+		Pos
+		Call *CallExpr
+		Name *Ident
+	}
+
 	// StarExpr is *X: a spread argument, or a variadic parameter type.
 	StarExpr struct {
 		Pos
@@ -439,6 +455,8 @@ func (*SliceExpr) exprNode()      {}
 func (*CallExpr) exprNode()       {}
 func (*KeywordArg) exprNode()     {}
 func (*StarExpr) exprNode()       {}
+func (*TryExpr) exprNode()        {}
+func (*FailsExpr) exprNode()      {}
 func (*TypeAssertExpr) exprNode() {}
 func (*ListLit) exprNode()        {}
 func (*DictLit) exprNode()        {}

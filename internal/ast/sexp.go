@@ -50,6 +50,10 @@ func Sexp(n any) string {
 			return list("as?", Sexp(n.X), Sexp(n.Type))
 		}
 		return list("as", Sexp(n.X), Sexp(n.Type))
+	case *TryExpr:
+		return list("?", Sexp(n.Call), Sexp(n.Err))
+	case *FailsExpr:
+		return list("fails", Sexp(n.Call), Sexp(n.Name))
 	case *StarExpr:
 		return list("*", Sexp(n.X))
 	case *ListLit:

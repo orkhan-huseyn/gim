@@ -121,6 +121,8 @@ func (p *parser) primary() ast.Expr {
 			x = p.index(x)
 		case p.is("("):
 			x = p.call(x)
+		case p.is("?"):
+			return p.try(x)
 		default:
 			return x
 		}
@@ -220,4 +222,37 @@ func (p *parser) arg() ast.Expr {
 		return &ast.KeywordArg{Pos: name.Pos, Name: name, Value: p.expr()}
 	}
 	return p.expr()
+}
+
+// try parses the ? after a call, and the error expression after it.
+func (p *parser) try(x ast.Expr) ast.Expr {
+	q, prev := p.tok(), p.toks[p.i-1]
+	call, ok := x.(*ast.CallExpr)
+	if !ok {
+		p.errorf(q, "? comes after the ) of a call")
+	}
+	if q.Line != prev.Line || q.Col != prev.Col+1 {
+		p.errorf(q, "put ? immediately after the ) of the call")
+	}
+	p.next()
+	t := &ast.TryExpr{Pos: pos(q), Call: call}
+	if p.startsExpr() {
+		t.Err = p.expr()
+	}
+	return t
+}
+
+// startsExpr reports whether the current token can start an expression.
+func (p *parser) startsExpr() bool {
+	t := p.tok()
+	switch t.Kind {
+	case lexer.Ident, lexer.Int, lexer.Float, lexer.String, lexer.FString, lexer.Char:
+		return true
+	case lexer.Keyword, lexer.Op:
+		switch t.Text {
+		case "nil", "true", "false", "ref", "deref", "not", "func", "(", "[", "{", "-", "+", "^", "<-":
+			return true
+		}
+	}
+	return false
 }
