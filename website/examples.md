@@ -121,7 +121,7 @@ enums.
 
 ### Errors
 
-Errors as values, multiple results and `is not nil`.
+Errors as values: `?` returns an error to the caller, `fails` handles it in place, and `is not nil` checks it the Go way.
 
 <<< ../examples/errors.pun
 
