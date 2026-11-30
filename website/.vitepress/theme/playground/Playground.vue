@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { withBase } from 'vitepress'
 
 // The examples of the repository, by file name without .pun.
@@ -16,6 +16,38 @@ const output = ref<{ kind: string; text: string }[]>([])
 const status = ref('')
 const running = ref(false)
 let worker: Worker | undefined
+
+// The editor is a textarea with transparent text over a highlighted copy,
+// coloured by Shiki with the site's Pun grammar and theme. Shiki loads after
+// the page; until then the copy is plain.
+type Token = { content: string; color?: string }
+const highlighter = shallowRef<{ codeToTokens: Function }>()
+const lines = computed<Token[][]>(() =>
+  highlighter.value
+    ? highlighter.value.codeToTokens(source.value, { lang: 'pun', theme: 'pun-night' }).tokens
+    : source.value.split('\n').map((content) => [{ content }]),
+)
+const highlight = ref<HTMLElement>()
+
+onMounted(async () => {
+  const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, pun, theme] = await Promise.all([
+    import('shiki/core'),
+    import('shiki/engine/javascript'),
+    import('../../pun.tmLanguage.json'),
+    import('../../pun-theme.json'),
+  ])
+  highlighter.value = await createHighlighterCore({
+    langs: [pun.default as any],
+    themes: [theme.default as any],
+    engine: createJavaScriptRegexEngine(),
+  })
+})
+
+function sync(e: Event) {
+  const t = e.target as HTMLTextAreaElement
+  highlight.value!.scrollTop = t.scrollTop
+  highlight.value!.scrollLeft = t.scrollLeft
+}
 
 function choose() {
   source.value = examples[example.value]
@@ -78,14 +110,18 @@ onBeforeUnmount(() => worker?.terminate())
       <span class="status" aria-live="polite">{{ status }}</span>
       <button class="run" @click="run">{{ running ? 'Stop' : 'Run' }}</button>
     </div>
-    <textarea
-      v-model="source"
-      class="editor"
-      spellcheck="false"
-      autocapitalize="off"
-      aria-label="Pun source"
-      @keydown="keydown"
-    />
+    <div class="editor">
+      <pre ref="highlight" class="code" aria-hidden="true"><template v-for="(line, i) in lines" :key="i"><span v-for="(t, j) in line" :key="j" :style="{ color: t.color }">{{ t.content }}</span>{{ '\n' }}</template></pre>
+      <textarea
+        v-model="source"
+        class="code"
+        spellcheck="false"
+        autocapitalize="off"
+        aria-label="Pun source"
+        @keydown="keydown"
+        @scroll="sync"
+      />
+    </div>
     <pre class="output" aria-label="Output"><span
       v-for="(chunk, i) in output"
       :key="i"
@@ -129,7 +165,7 @@ select {
 .run:hover {
   background: var(--vp-button-brand-hover-bg);
 }
-.editor,
+.code,
 .output {
   width: 100%;
   margin: 0;
@@ -141,11 +177,30 @@ select {
   tab-size: 4;
 }
 .editor {
+  position: relative;
+  border-radius: 12px;
+  background: var(--vp-code-block-bg);
+}
+.code {
+  display: block;
+  white-space: pre;
+  color: var(--vp-code-block-color);
+}
+pre.code {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+textarea.code {
+  position: relative;
   min-height: 420px;
   resize: vertical;
-  color: var(--vp-code-block-color);
-  background: var(--vp-code-block-bg);
-  white-space: pre;
+  color: transparent;
+  caret-color: var(--vp-code-block-color);
+  background: transparent;
+}
+textarea.code::selection {
+  background: rgba(154, 148, 181, 0.35);
 }
 .output {
   min-height: 140px;
