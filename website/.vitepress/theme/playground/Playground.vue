@@ -29,7 +29,20 @@ const lines = computed<Token[][]>(() =>
 )
 const highlight = ref<HTMLElement>()
 
+// Monaco replaces the textarea once it has loaded (see monaco.ts).
+const monacoEl = ref<HTMLElement>()
+const monacoReady = ref(false)
+let editor: { setValue(v: string): void; dispose(): void } | undefined
+
 onMounted(async () => {
+  import('./monaco')
+    .then((m) => m.createEditor(monacoEl.value!, () => source.value, (v) => (source.value = v), run))
+    .then((e) => {
+      editor = e
+      monacoReady.value = true
+    })
+    .catch((err) => console.error('Monaco failed to load; keeping the plain editor.', err))
+
   const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, pun, theme] = await Promise.all([
     import('shiki/core'),
     import('shiki/engine/javascript'),
@@ -51,6 +64,7 @@ function sync(e: Event) {
 
 function choose() {
   source.value = examples[example.value]
+  editor?.setValue(source.value)
   output.value = []
   status.value = ''
 }
@@ -95,7 +109,10 @@ function keydown(e: KeyboardEvent) {
   }
 }
 
-onBeforeUnmount(() => worker?.terminate())
+onBeforeUnmount(() => {
+  worker?.terminate()
+  editor?.dispose()
+})
 </script>
 
 <template>
@@ -110,7 +127,8 @@ onBeforeUnmount(() => worker?.terminate())
       <span class="status" aria-live="polite">{{ status }}</span>
       <button class="run" @click="run">{{ running ? 'Stop' : 'Run' }}</button>
     </div>
-    <div class="editor">
+    <div v-show="monacoReady" ref="monacoEl" class="editor monaco" />
+    <div v-if="!monacoReady" class="editor">
       <pre ref="highlight" class="code" aria-hidden="true"><template v-for="(line, i) in lines" :key="i"><span v-for="(t, j) in line" :key="j" :style="{ color: t.color }">{{ t.content }}</span>{{ '\n' }}</template></pre>
       <textarea
         v-model="source"
@@ -164,6 +182,11 @@ select {
 }
 .run:hover {
   background: var(--vp-button-brand-hover-bg);
+}
+.monaco {
+  height: 420px;
+  overflow: hidden;
+  resize: vertical;
 }
 .code,
 .output {

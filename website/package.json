@@ -11,6 +11,8 @@
     "preview": "vitepress preview"
   },
   "devDependencies": {
+    "@shikijs/monaco": "2.5.0",
+    "monaco-editor": "0.57.0",
     "shiki": "2.5.0",
     "vitepress": "^1.6.4"
   }

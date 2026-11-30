@@ -32,6 +32,27 @@ export default defineConfig({
     ],
   ],
 
+  vite: {
+    plugins: [
+      {
+        // VitePress puts all CSS in one stylesheet for every page. Monaco's CSS
+        // instead travels in the playground's lazy chunk and is injected when it loads.
+        name: 'monaco-lazy-css',
+        enforce: 'pre',
+        transform(code, id) {
+          if (!id.includes('/monaco-editor/') || !id.endsWith('.js')) return
+          let n = 0
+          return code.replace(
+            /^import '([^']+\.css)';$/gm,
+            (_, css) =>
+              `import __css${n} from '${css}?inline'; ` +
+              `document.head.append(Object.assign(document.createElement('style'), { textContent: __css${n++} }));`,
+          )
+        },
+      },
+    ],
+  },
+
   markdown: {
     languages: [pun as any],
     // Plain ``` fences are Pun code, as in the repository docs.
