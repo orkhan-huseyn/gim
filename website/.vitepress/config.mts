@@ -85,6 +85,9 @@ export default defineConfig({
         text: 'Standard library',
         items: [
           { text: 'Overview', link: '/stdlib/' },
+          { text: 'Str and char', link: '/stdlib/str' },
+          { text: 'Slice', link: '/stdlib/slice' },
+          { text: 'Dict', link: '/stdlib/dict' },
           { text: 'Set', link: '/stdlib/set' },
         ],
       },

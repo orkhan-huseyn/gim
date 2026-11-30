@@ -18,4 +18,7 @@ there. Nothing in Go's standard library is replaced or hidden.
 
 The pages in this section describe only what Pun **adds** to Go:
 
+- [Str and char](./str): text, characters, f-strings and e-strings.
+- [Slice](./slice): `slice[T]` and `array[T, N]`.
+- [Dict](./dict): `dict[K, V]`.
 - [Set](./set): `set[T]`, a built-in type for unique values.
