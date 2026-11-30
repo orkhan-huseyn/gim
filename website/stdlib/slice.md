@@ -57,7 +57,17 @@ for i, v in enumerate(nums):
 
 for i in range(3):       # 0, 1, 2
     print(nums[i])
+
+for i in range(0, len(nums), 2):          # every second index
+    print(nums[i])
+
+for i in range(len(nums) - 1, -1, -1):    # last to first
+    print(nums[i])
 ```
+
+`range(a, b, step)` adds `step` each time. The step is a whole number
+constant and not 0. With a negative step, the loop counts down while the
+index is greater than `b`.
 
 ## Check for a value
 
@@ -110,6 +120,8 @@ func main():
 | `append(xs, *ys)` | `append(xs, ys...)` |
 | `for i, v in enumerate(xs):` | `for i, v := range xs {` |
 | `for i in range(3):` | `for i := range 3 {` |
+| `for i in range(0, n, 2):` | `for i := 0; i < n; i += 2 {` |
+| `for i in range(n - 1, -1, -1):` | `for i := n - 1; i > -1; i -= 1 {` |
 | `x in xs` | `slices.Contains(xs, x)` |
 | `[x * x for x in xs]` | A loop that appends to a new slice |
 

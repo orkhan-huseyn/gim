@@ -54,7 +54,10 @@ elif age >= 13:
 else:
     print("too young")
 
-for i in range(3):
+for i in range(3):              # 0, 1, 2
+    print(i)
+
+for i in range(10, 0, -3):      # 10, 7, 4, 1
     print(i)
 
 while n > 1:
