@@ -65,7 +65,7 @@ export default defineConfig({
     siteTitle: 'pun',
 
     nav: [
-      { text: 'Learn', link: '/learn' },
+      { text: 'Docs', link: '/learn' },
       { text: 'Get started', link: '/start' },
       { text: 'Examples', link: '/examples' },
       { text: 'Playground', link: '/playground' },
