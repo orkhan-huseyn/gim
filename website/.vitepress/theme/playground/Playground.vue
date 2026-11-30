@@ -15,6 +15,9 @@ const source = ref(examples[example.value])
 const output = ref<{ kind: string; text: string }[]>([])
 const status = ref('')
 const running = ref(false)
+const showGo = ref(false)
+const goSource = ref('') // the Go that pun.wasm generated for goFor
+const goFor = ref<string>()
 let worker: Worker | undefined
 
 // The editor is a textarea with transparent text over a highlighted copy,
@@ -26,6 +29,11 @@ const lines = computed<Token[][]>(() =>
   highlighter.value
     ? highlighter.value.codeToTokens(source.value, { lang: 'pun', theme: 'pun-night' }).tokens
     : source.value.split('\n').map((content) => [{ content }]),
+)
+const goLines = computed<Token[][]>(() =>
+  highlighter.value
+    ? highlighter.value.codeToTokens(goSource.value, { lang: 'go', theme: 'pun-night' }).tokens
+    : goSource.value.split('\n').map((content) => [{ content }]),
 )
 const highlight = ref<HTMLElement>()
 
@@ -43,14 +51,15 @@ onMounted(async () => {
     })
     .catch((err) => console.error('Monaco failed to load; keeping the plain editor.', err))
 
-  const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, pun, theme] = await Promise.all([
+  const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, pun, go, theme] = await Promise.all([
     import('shiki/core'),
     import('shiki/engine/javascript'),
     import('../../pun.tmLanguage.json'),
+    import('shiki/langs/go.mjs'),
     import('../../pun-theme.json'),
   ])
   highlighter.value = await createHighlighterCore({
-    langs: [pun.default as any],
+    langs: [pun.default as any, go.default],
     themes: [theme.default as any],
     engine: createJavaScriptRegexEngine(),
   })
@@ -82,20 +91,30 @@ function stop() {
   status.value = 'Stopped.'
 }
 
-function run() {
+// run compiles and runs the program, or with translate only lowers it to Go.
+function run(translate = false) {
   if (running.value) return stop()
+  const sent = source.value
   worker ??= new Worker(new URL('./worker.js', import.meta.url))
   worker.onmessage = ({ data }) => {
     if (data.kind === 'status') status.value = data.text
-    else if (data.kind === 'done') {
+    else if (data.kind === 'go') {
+      goSource.value = data.text.replace(/^\/\/line .*\n/gm, '') // the directives map errors back to Pun; noise to a reader
+      goFor.value = sent
+    } else if (data.kind === 'done') {
       running.value = false
       status.value = data.text
     } else append(data.kind, data.text)
   }
-  output.value = []
+  if (!translate) output.value = []
   running.value = true
   status.value = 'Loading…'
-  worker.postMessage({ base: location.origin + withBase('/playground/'), source: source.value })
+  worker.postMessage({ base: location.origin + withBase('/playground/'), source: sent, translate })
+}
+
+function toggleGo() {
+  showGo.value = !showGo.value
+  if (showGo.value && goFor.value !== source.value && !running.value) run(true)
 }
 
 // Tab indents, as Pun blocks are indentation-based; Ctrl/Cmd+Enter runs.
@@ -125,7 +144,8 @@ onBeforeUnmount(() => {
         </select>
       </label>
       <span class="status" aria-live="polite">{{ status }}</span>
-      <button class="run" @click="run">{{ running ? 'Stop' : 'Run' }}</button>
+      <button class="toggle" :aria-pressed="showGo" @click="toggleGo">{{ showGo ? 'Hide Go' : 'Show Go' }}</button>
+      <button class="run" @click="run()">{{ running ? 'Stop' : 'Run' }}</button>
     </div>
     <div v-show="monacoReady" ref="monacoEl" class="editor monaco" />
     <div v-if="!monacoReady" class="editor">
@@ -139,6 +159,13 @@ onBeforeUnmount(() => {
         @keydown="keydown"
         @scroll="sync"
       />
+    </div>
+    <div v-if="showGo" class="go">
+      <div class="go-label">
+        Generated Go
+        <span v-if="goFor !== undefined && goFor !== source">(older than the editor; Run or reopen to refresh)</span>
+      </div>
+      <pre class="code" aria-label="Generated Go"><template v-for="(line, i) in goLines" :key="i"><span v-for="(t, j) in line" :key="j" :style="{ color: t.color }">{{ t.content }}</span>{{ '\n' }}</template><span v-if="!goSource" class="hint">{{ running ? 'Translating…' : 'No Go yet; see the output below.' }}</span></pre>
     </div>
     <pre class="output" aria-label="Output"><span
       v-for="(chunk, i) in output"
@@ -179,6 +206,31 @@ select {
   font-weight: 600;
   color: #fff;
   background: var(--vp-button-brand-bg);
+}
+.toggle {
+  padding: 5px 16px;
+  border: 1px solid var(--pun-line-strong);
+  border-radius: 20px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+.toggle:hover {
+  border-color: var(--vp-c-brand-1);
+}
+.go {
+  border-radius: 12px;
+  background: var(--vp-code-block-bg);
+}
+.go-label {
+  padding: 10px 20px 0;
+  font-size: 12px;
+  color: var(--vp-code-block-color);
+  opacity: 0.7;
+}
+.go pre.code {
+  position: static;
+  max-height: 420px;
+  overflow: auto;
 }
 .run:hover {
   background: var(--vp-button-brand-hover-bg);

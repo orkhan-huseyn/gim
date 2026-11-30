@@ -3,8 +3,9 @@
 // build it, and the program runs here. The Go programs share the in-memory
 // file system below; standard library archives load on first open.
 //
-// In:  { base, source }   base is the URL of the playground assets
-// Out: { kind: 'stdout' | 'stderr' | 'status', text } and { kind: 'done', text }
+// In:  { base, source, translate }   base is the URL of the playground assets;
+//      translate stops once the Go source is ready, without building or running
+// Out: { kind: 'stdout' | 'stderr' | 'status' | 'go', text } and { kind: 'done', text }
 
 let base = ''
 let sink = () => {} // receives what programs write to stdout and stderr
@@ -230,8 +231,8 @@ async function exec(module, args) {
 }
 
 // build builds and runs the program in /w/main.pun and returns how it
-// ended. Compiler output goes to the page as stderr.
-async function build() {
+// ended. Compiler output goes to the page as stderr; the generated Go goes as go.
+async function build(translate) {
   const steps = [
     ['Compiling Pun', 'pun.wasm', ['pun', '/pkg', '/w/main.pun', '/w/main.go']],
     ['Compiling Go', 'compile.wasm', ['compile', '-o', '/w/main.a', '-p', 'main', '-complete', '-importcfg', '/importcfg', '-pack', '/w/main.go']],
@@ -240,6 +241,10 @@ async function build() {
   for (const [status, name, args] of steps) {
     post({ kind: 'status', text: status + '…' })
     if ((await exec(tool(name), args)) !== 0) return 'Build failed.'
+    if (name === 'pun.wasm') {
+      post({ kind: 'go', text: decoder.decode(contents('/w/main.go')) })
+      if (translate) return 'Done.'
+    }
   }
   post({ kind: 'status', text: 'Running…' })
   const code = await exec(WebAssembly.compile(contents('/w/main.wasm')), ['main'])
@@ -260,7 +265,7 @@ self.onmessage = async ({ data }) => {
     dirs.add('/w').add('/tmp')
     files.set('/w/main.pun', new TextEncoder().encode(data.source))
     sink = (kind, text) => post({ kind, text })
-    text = await build()
+    text = await build(data.translate)
   } catch (err) {
     post({ kind: 'stderr', text: String(err) + '\n' })
   }
