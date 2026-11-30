@@ -1,0 +1,33 @@
+import slices
+
+type Tags set[str]
+
+func unique(words: slice[str]) -> set[str]:
+    return {w for w in words if len(w) > 1}
+
+func main():
+    admins := {"ann", "bob"}
+    var empty: set[int] = {}
+    seen := set[str]()
+    seen.add("ann")
+    seen.add("cy")
+    seen.remove("zed")
+    print(len(admins), len(empty), len(seen))
+    if "ann" in seen:
+        print("ann seen")
+    if "bob" not in seen:
+        print("bob not seen")
+    found := "cy" in seen and "zed" not in seen
+    print(found)
+    both := admins.intersection(seen)
+    all := admins.union(seen)
+    only := admins.difference(seen)
+    print(len(both), len(all), len(only), both.issubset(all), all.issuperset(admins))
+    c := all.copy()
+    c.update(unique(["a", "bb", "cc"]))
+    print(len(c), c.equal(all))
+    c.clear()
+    nums := set([1, 2, 2, 3])
+    print(len(nums), len(set(slices.Values([4, 4]))))
+    var tags: Tags = {"x"}
+    print(len(tags))
