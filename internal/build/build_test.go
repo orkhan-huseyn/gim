@@ -170,3 +170,28 @@ func TestTestFailure(t *testing.T) {
 		t.Errorf("output does not show the .pun line:\n%s", out.String())
 	}
 }
+
+// TestGoTypesInPunPackage checks that a .pun file sees the types of a .go
+// file in its package when lowering needs them: a slice literal of a Go
+// struct and a positional struct literal.
+func TestGoTypesInPunPackage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs the Go toolchain")
+	}
+	dir := t.TempDir()
+	for name, src := range map[string]string{
+		"pun.mod":          "module m\n",
+		"lib/log.go":       "package lib\n\ntype Log struct{ Index int }\n",
+		"lib/store.pun":    "func count(logs: slice[ref Log]) -> int:\n    return len(logs)\n\nfunc One() -> int:\n    l := ref Log(7)\n    return count([l]) + l.Index\n",
+		"lib/lib_test.pun": "import testing\n\nfunc TestOne(t: ref testing.T):\n    if One() != 8:\n        t.Errorf(\"One() = %d\", One())\n",
+	} {
+		p := filepath.Join(dir, name)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, []byte(src), 0o644)
+	}
+	var out bytes.Buffer
+	code, err := Test(filepath.Join(dir, "lib"), nil, &out)
+	if err != nil || code != 0 {
+		t.Fatalf("code %d, err %v, output:\n%s", code, err, out.String())
+	}
+}

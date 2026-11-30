@@ -59,8 +59,21 @@ type pkgDecls struct {
 	importer types.Importer // finds enum members of Go packages
 }
 
-func packageDecls(cfg Config, files ...*ast.File) *pkgDecls {
+func packageDecls(cfg Config, goFiles []*goast.File, files ...*ast.File) *pkgDecls {
 	p := &pkgDecls{name: cfg.Name, types: map[string]bool{}, structs: map[string]bool{}, enums: map[string]*ast.EnumDecl{}, importer: cfg.Importer}
+	for _, f := range goFiles {
+		for _, d := range f.Decls {
+			if g, ok := d.(*goast.GenDecl); ok && g.Tok == token.TYPE {
+				for _, spec := range g.Specs {
+					ts := spec.(*goast.TypeSpec)
+					p.types[ts.Name.Name] = true
+					if _, ok := ts.Type.(*goast.StructType); ok {
+						p.structs[ts.Name.Name] = true
+					}
+				}
+			}
+		}
+	}
 	for _, f := range files {
 		for _, d := range f.Decls {
 			switch d := d.(type) {

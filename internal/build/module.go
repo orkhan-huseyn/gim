@@ -94,6 +94,25 @@ func (m *module) name(p *pkg) string {
 	return strings.NewReplacer("-", "_", ".", "_").Replace(path.Base(m.importPath(p)))
 }
 
+// goFiles lists the .go files of p that the default build context builds.
+func (m *module) goFiles(p *pkg) ([]string, error) {
+	dir := filepath.Join(m.root, p.rel)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".go") {
+			continue
+		}
+		if ok, err := build.Default.MatchFile(dir, e.Name()); err == nil && ok {
+			files = append(files, filepath.Join(dir, e.Name()))
+		}
+	}
+	return files, nil
+}
+
 // packages parses the Pun packages of the module. Directories whose names
 // start with "." or "_", and testdata directories, are skipped, as in Go.
 func (m *module) packages() ([]*pkg, error) {
@@ -226,7 +245,11 @@ func (m *module) prepare() error {
 		path: m.path,
 	}
 	for _, p := range pkgs {
-		cfg := lower.Config{Name: m.name(p), Path: m.importPath(p), Importer: imp}
+		goFiles, err := m.goFiles(p)
+		if err != nil {
+			return err
+		}
+		cfg := lower.Config{Name: m.name(p), Path: m.importPath(p), Importer: imp, GoFiles: goFiles}
 		srcs, err := lower.Package(p.trees, p.files, cfg)
 		if err != nil {
 			return relError(err)

@@ -55,6 +55,7 @@ type Config struct {
 	Name     string         // package name; "" is main
 	Path     string         // import path; "" is the name
 	Importer types.Importer // finds imported packages; nil is importer.Default()
+	GoFiles  []string       // .go files of the package, read for their declarations
 }
 
 // Package lowers the files of one package to Go source: pass 1, a type check
@@ -70,8 +71,18 @@ func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 	if cfg.Importer == nil {
 		cfg.Importer = importer.Default()
 	}
-	decls := packageDecls(cfg, files...)
 	fset := token.NewFileSet()
+	var goSrcs []*goast.File
+	for _, name := range cfg.GoFiles {
+		gf, err := parser.ParseFile(fset, name, nil, 0)
+		if err != nil {
+			return nil, err
+		}
+		if gf.Name.Name == cfg.Name { // not an external _test package
+			goSrcs = append(goSrcs, gf)
+		}
+	}
+	decls := packageDecls(cfg, goSrcs, files...)
 	var gofiles []*goast.File
 	for i, f := range files {
 		src, err := file(f, names[i], decls)
@@ -97,7 +108,7 @@ func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 	check := func() {
 		hidden = hideLambdas(gofiles)
 		info = &types.Info{Types: map[goast.Expr]types.TypeAndValue{}, Instances: map[*goast.Ident]types.Instance{}, Uses: map[*goast.Ident]types.Object{}}
-		pkg, _ = conf.Check(cfg.Path, fset, append(gofiles, ph), info)
+		pkg, _ = conf.Check(cfg.Path, fset, append(append(gofiles, goSrcs...), ph), info)
 	}
 	check()
 	// Literals, lambdas and generic calls get their types from their
