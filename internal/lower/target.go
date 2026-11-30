@@ -5,6 +5,7 @@ import (
 	"go/token"
 	"go/types"
 	"strconv"
+	"strings"
 )
 
 // arrayMark wraps the slice literal of array([...]) until its element type
@@ -29,7 +30,8 @@ func targets(files []*goast.File, info *types.Info, pkg *types.Package) bool {
 		q := fileQualifier(f, pkg)
 		var fill func(x *goast.Expr, target types.Type, emptyOnly bool)
 		fill = func(x *goast.Expr, target types.Type, emptyOnly bool) {
-			if target == nil || target == types.Typ[types.Invalid] {
+			// A type with an invalid part (a name not yet resolved) has no Go spelling.
+			if target == nil || strings.Contains(types.TypeString(target, nil), "invalid type") {
 				return
 			}
 			if lit, ok := typedLit(*x, target, q, emptyOnly, fill); ok {
