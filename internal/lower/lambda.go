@@ -29,7 +29,7 @@ func (l *lowerer) lambda(x *ast.Lambda) goast.Expr {
 		ft.Params.List = append(ft.Params.List, &goast.Field{Names: []*goast.Ident{id(p.Name.Name)}, Type: t})
 	}
 	if x.Block != nil {
-		return placeholder(blockLambdaMark, &goast.FuncLit{Type: ft, Body: l.block(x.Block)})
+		return placeholder(blockLambdaMark, &goast.FuncLit{Type: ft, Body: l.funcBody(nil, x.Block)})
 	}
 	ret := &goast.ReturnStmt{Results: []goast.Expr{l.expr(x.Body)}}
 	return placeholder(lambdaMark, &goast.FuncLit{Type: ft, Body: &goast.BlockStmt{List: []goast.Stmt{ret}}})

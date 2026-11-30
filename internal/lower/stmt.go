@@ -14,6 +14,9 @@ import (
 // block lowers statements. Each one is preceded by a line marker (see marker).
 func (l *lowerer) block(stmts []ast.Stmt) *goast.BlockStmt {
 	b := &goast.BlockStmt{}
+	outer := l.errDeclared
+	l.errDeclared = false
+	defer func() { l.errDeclared = outer }()
 	for _, s := range stmts {
 		b.List = append(b.List, &goast.ExprStmt{X: id(fmt.Sprintf("%s%d", marker, s.Position().Line))})
 		b.List = append(b.List, l.stmt(s)...)
@@ -24,8 +27,14 @@ func (l *lowerer) block(stmts []ast.Stmt) *goast.BlockStmt {
 func (l *lowerer) stmt(s ast.Stmt) []goast.Stmt {
 	switch s := s.(type) {
 	case *ast.ExprStmt:
+		if t, ok := s.X.(*ast.TryExpr); ok {
+			return l.try(t, nil, "")
+		}
 		return []goast.Stmt{&goast.ExprStmt{X: l.expr(s.X)}}
 	case *ast.AssignStmt:
+		if t, ok := s.Rhs[0].(*ast.TryExpr); ok && len(s.Rhs) == 1 && (s.Op == ":=" || s.Op == "=") {
+			return l.try(t, s.Lhs, s.Op)
+		}
 		if a, ok := s.Rhs[0].(*ast.TypeAssertExpr); ok && a.OK && len(s.Lhs) == 2 && len(s.Rhs) == 1 {
 			rhs := &goast.TypeAssertExpr{X: paren(l.expr(a.X)), Type: l.typ(a.Type)}
 			return []goast.Stmt{&goast.AssignStmt{Lhs: l.exprs(s.Lhs), Tok: goTokens[s.Op], Rhs: []goast.Expr{rhs}}}
@@ -151,7 +160,13 @@ func (l *lowerer) typeSwitch(s *ast.SwitchStmt) goast.Stmt {
 
 // ifStmt lowers if/elif/else. An elif becomes else if.
 func (l *lowerer) ifStmt(s *ast.IfStmt) *goast.IfStmt {
-	g := &goast.IfStmt{Cond: l.expr(s.Cond), Body: l.block(s.Body)}
+	g := &goast.IfStmt{}
+	if f, ok := s.Cond.(*ast.FailsExpr); ok {
+		g.Init, g.Cond = l.failsCond(f)
+	} else {
+		g.Cond = l.expr(s.Cond)
+	}
+	g.Body = l.block(s.Body)
 	if len(s.Else) == 1 {
 		if elif, ok := s.Else[0].(*ast.IfStmt); ok {
 			g.Else = l.ifStmt(elif)
@@ -287,7 +302,9 @@ func (l *lowerer) expr(x ast.Expr) goast.Expr {
 		}
 		return &goast.TypeAssertExpr{X: paren(l.expr(x.X)), Type: l.typ(x.Type)}
 	case *ast.FuncLit:
-		return &goast.FuncLit{Type: l.funcType(x.Sig), Body: l.block(x.Body)}
+		return &goast.FuncLit{Type: l.funcType(x.Sig), Body: l.funcBody(x.Sig, x.Body)}
+	case *ast.TryExpr:
+		l.errorf(x, "? is valid only on the outer call of a statement, or of the right side of := or =")
 	case *ast.Lambda:
 		return l.lambda(x)
 	case *ast.ListComp:

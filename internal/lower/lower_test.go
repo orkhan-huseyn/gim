@@ -157,6 +157,12 @@ func TestErrors(t *testing.T) {
 		{"import strings\nfunc f():\n    strings.Map((a, b) -> a, \"x\")\n", "t.pun:3: cannot find the types of this lambda"},
 		{"func f():\n    sleep()\n", "t.pun:2:10: sleep takes one argument: the number of seconds"},
 		{"from a import B\n", "t.pun:1:1: from-imports are not supported yet"},
+		{"import os\nfunc f():\n    os.Remove(\"x\")?\n", "t.pun:3:19: ? needs a function whose last result is error; add error to the results, or use if f() fails:"},
+		{"func f() -> error:\n    x := len(g()?)\n", "t.pun:2:17: ? is valid only on the outer call of a statement"},
+		{"func f() -> error:\n    return g()?\n", "t.pun:2:15: ? is valid only on the outer call of a statement"},
+		{"func f() -> error:\n    x += g()?\n", "t.pun:2:13: ? is valid only on the outer call of a statement"},
+		{"func f(g: func() -> error):\n    h := () ->\n        g()?\n", "t.pun:3:12: ? in a lambda is not supported yet"},
+		{"import os\nfunc f():\n    if os.ReadFile(\"x\") fails:\n        pass\n", "t.pun:3: fails needs a call that returns only an error"},
 		{"func f(x: slice[int, int]):\n    pass\n", "t.pun:1:16: wrong number of type arguments; write slice[T]"},
 		{"struct S[T]:\n    X: T\nfunc (s: S[T]) M[U]():\n    pass\n", "t.pun:3:18: a method cannot have type parameters"},
 	}

@@ -26,6 +26,9 @@ func __pun_slice[T any](xs ...T) []T { return xs }
 func __pun_array[T any](xs []T) []T { return xs }
 func __pun_dict[K comparable, V any](k []K, v []V) map[K]V { return nil }
 func __pun_fmt(format string) string { return format }
+func __pun_zero[T any]() (z T) { return }
+func __pun_try(...any) error { return nil }
+func __pun_fails(...any) error { return nil }
 `
 
 func placeholder(name string, args ...goast.Expr) goast.Expr {
@@ -180,6 +183,9 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 		if r, ok := n.(*goast.RangeStmt); ok {
 			err = rangeStmt(r, info, fset)
 		}
+		if a, ok := n.(*goast.AssignStmt); ok && err == nil {
+			err = tryResults(a, info, fset)
+		}
 		if x, ok := n.(goast.Expr); ok && err == nil {
 			if _, ok := placeholderArg(x, arrayMark); ok {
 				err = errorAt(fset, x, "cannot find the element type of this array; write its type, for example array[int, 3]([...])")
@@ -190,7 +196,7 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 		}
 		// Children are replaced before Inspect visits them, so nested
 		// literals are replaced too.
-		replaceExprs(n, lit)
+		replaceExprs(n, func(x goast.Expr) goast.Expr { return lit(zeroValue(x, info, qualifier)) })
 		return true
 	})
 	return err

@@ -41,6 +41,10 @@ type lowerer struct {
 	file    string // .pun path for errors and //line comments
 	imports []goast.Spec
 	pkgs    map[string]string // import path of each imported package name
+	sig     *ast.Signature    // the function being lowered; nil in a lambda
+	// errDeclared reports whether ? declared the error variable in the
+	// current block.
+	errDeclared bool
 	*pkgDecls
 }
 
@@ -100,6 +104,7 @@ func file(f *ast.File, name string, pkg *pkgDecls) (src []byte, err error) {
 			continue
 		}
 		decls = append(decls, l.decl(d))
+		nameErr(decls[len(decls)-1])
 	}
 	gf := &goast.File{Name: id(l.name)}
 	if len(l.imports) > 0 {
@@ -164,7 +169,7 @@ func (l *lowerer) pkg(importPath string) string {
 func (l *lowerer) decl(d ast.Decl) goast.Decl {
 	switch d := d.(type) {
 	case *ast.FuncDecl:
-		g := &goast.FuncDecl{Doc: l.line(d.Pos), Name: id(d.Name.Name), Type: l.funcType(d.Sig), Body: l.block(d.Body)}
+		g := &goast.FuncDecl{Doc: l.line(d.Pos), Name: id(d.Name.Name), Type: l.funcType(d.Sig), Body: l.funcBody(d.Sig, d.Body)}
 		g.Type.TypeParams = l.typeParams(d.TypeParams)
 		if d.Recv != nil && d.TypeParams != nil {
 			l.errorf(d.TypeParams[0], "a method cannot have type parameters; put them on the type")

@@ -1,0 +1,43 @@
+# ? returns the error to the caller; fails handles it here.
+import encoding.json, errors, fmt, os
+
+struct Config:
+    Name: str
+
+var ErrEmpty = e"empty"
+
+func load(path: str) -> (Config, error):
+    data := os.ReadFile(path)? e"read config {path}: {err}"
+    var cfg: Config
+    json.Unmarshal(data, ref cfg)?
+    return cfg, nil
+
+func size(path: str) -> (int, bool, str, ref Config, error):
+    info := os.Stat(path)? ErrEmpty
+    var n: int
+    n = fmt.Println(info.Size())?
+    fmt.Println("again")?
+    return n, true, "", nil, nil
+
+func first[T: any](xs: slice[T]) -> (T, error):
+    err := errors.New("user")
+    f := func() -> error:
+        os.Remove("x")?
+        return nil
+    f()? e"wrapped: {err}"
+    print(err)
+    return xs[0], nil
+
+func clean(paths: slice[str]):
+    for path in paths:
+        if os.Remove(path) fails as err:
+            print("skip", path, err)
+            continue
+        elif os.Remove(path + ".bak") fails:
+            pass
+        print("done:", path)
+
+func count(path: str) -> (int, error):
+    var n: int
+    n = fmt.Println(path)?
+    return n, nil
