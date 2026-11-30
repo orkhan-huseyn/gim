@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: inventory-cli
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  inventory.pun compiles with pun and prints exactly what the Go program prints. It uses an enum for Status, ? or fails or e-strings where they fit, a set for seen, and a while loop for the reverse iteration.

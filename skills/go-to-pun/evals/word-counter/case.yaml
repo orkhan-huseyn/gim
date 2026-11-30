@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: word-counter
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  wordcount.pun compiles with pun and prints the same JSON as the Go program. It keeps the json tags via @tag, uses Channel types, ref, go func(): blocks and a lambda for the sort.
