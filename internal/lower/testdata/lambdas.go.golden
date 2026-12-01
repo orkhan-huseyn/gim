@@ -12,8 +12,11 @@ import (
 //line lambdas.pun:2
 	"net/http/httptest"
 //line lambdas.pun:2
+	"path/filepath"
+//line lambdas.pun:2
 	"slices"
 //line lambdas.pun:2
+	"io/fs"
 	"strings"
 )
 
@@ -121,4 +124,22 @@ func hooks() Hooks {
 	}, double: func(n int) int {
 		return n * 2
 	}}
+}
+
+//line lambdas.pun:54
+func countFiles(root string) int {
+//line lambdas.pun:55
+	n := 0
+//line lambdas.pun:56
+	_ = filepath.Walk(root, func(path string, info fs.FileInfo, err error) error {
+//line lambdas.pun:57
+		if (info != nil) && (!info.IsDir()) {
+//line lambdas.pun:58
+			n += 1
+		}
+//line lambdas.pun:59
+		return nil
+	})
+//line lambdas.pun:61
+	return n
 }

@@ -1,5 +1,5 @@
 # Lambdas get their types from their target: x -> expr, or -> and a block.
-import cmp, fmt, slices, strings, net.http, net.http.httptest
+import cmp, fmt, slices, strings, net.http, net.http.httptest, path.filepath
 
 struct User:
     Name: str
@@ -50,3 +50,12 @@ struct Hooks:
 
 func hooks() -> Hooks:
     return Hooks(report=(x) -> print(x), double=(n) -> n * 2)
+
+func countFiles(root: str) -> int:
+    n := 0
+    _ = filepath.Walk(root, (path, info, err) ->
+        if info is not nil and not info.IsDir():
+            n += 1
+        return nil
+    )
+    return n

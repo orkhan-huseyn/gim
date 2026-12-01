@@ -175,7 +175,7 @@ func typedLit(x goast.Expr, t types.Type, q types.Qualifier, emptyOnly bool, fil
 	if fn == nil {
 		return nil, false
 	}
-	cl := &goast.CompositeLit{Type: typeExpr(t, q, c.Pos()), Lbrace: c.Lparen, Rbrace: c.Rparen}
+	cl := &goast.CompositeLit{Lbrace: c.Lparen, Rbrace: c.Rparen}
 	switch u := t.Underlying().(type) {
 	case *types.Slice, *types.Array:
 		if fn.Name != "__pun_slice" || emptyOnly && len(c.Args) > 0 {
@@ -202,6 +202,8 @@ func typedLit(x goast.Expr, t types.Type, q types.Qualifier, emptyOnly bool, fil
 	default:
 		return nil, false
 	}
+	// Written only now: the qualifier imports the packages a type names.
+	cl.Type = typeExpr(t, q, c.Pos())
 	return cl, true
 }
 

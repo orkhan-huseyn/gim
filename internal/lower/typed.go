@@ -228,12 +228,16 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 	return err
 }
 
-// fileQualifier writes types with the names f imports packages under.
+// fileQualifier writes types with the names f imports packages under. A type
+// from a package that f does not import, such as fs.FileInfo for the
+// parameter of a filepath.Walk callback, imports that package in f.
+// shortcut: a local name equal to the package name hides the import; pick a free alias if that happens.
 func fileQualifier(f *goast.File, pkg *types.Package) types.Qualifier {
 	names := map[string]string{}
 	for _, im := range f.Imports {
+		path, _ := strconv.Unquote(im.Path.Value)
+		names[path] = ""
 		if im.Name != nil {
-			path, _ := strconv.Unquote(im.Path.Value)
 			names[path] = im.Name.Name
 		}
 	}
@@ -241,7 +245,12 @@ func fileQualifier(f *goast.File, pkg *types.Package) types.Qualifier {
 		if p == pkg {
 			return ""
 		}
-		if n, ok := names[p.Path()]; ok {
+		n, ok := names[p.Path()]
+		if !ok {
+			addImport(f, p.Path())
+			names[p.Path()] = ""
+		}
+		if n != "" {
 			return n
 		}
 		return p.Name()
