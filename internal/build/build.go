@@ -39,6 +39,10 @@ func cacheDir(dir string) (string, error) {
 	return filepath.Join(base, "pun", hex.EncodeToString(sum[:8])), nil
 }
 
+// Farhad turns on Farhad mode for every package that is built: -b on a
+// bool b is -1 if b is true, else 0.
+var Farhad bool
+
 // Prepare lowers files into their cache directory and returns it with the
 // generated .go files. All files must be in one directory.
 func Prepare(files []string) (cache string, goFiles []string, err error) {
@@ -75,7 +79,7 @@ func Prepare(files []string) (cache string, goFiles []string, err error) {
 			return "", nil, err
 		}
 	}
-	goSrcs, err := lower.Package(trees, abs, lower.Config{})
+	goSrcs, err := lower.Package(trees, abs, lower.Config{Farhad: Farhad})
 	var lexErr *lexer.Error
 	if errors.As(err, &lexErr) {
 		for i := range abs {
