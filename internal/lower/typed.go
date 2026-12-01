@@ -56,6 +56,7 @@ type Config struct {
 	Path     string         // import path; "" is the name
 	Importer types.Importer // finds imported packages; nil is importer.Default()
 	GoFiles  []string       // .go files of the package, read for their declarations
+	Farhad   bool           // Farhad mode: -b on a bool b is -1 if b is true, else 0
 }
 
 // Package lowers the files of one package to Go source: pass 1, a type check
@@ -143,7 +144,7 @@ func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 
 	out := make([][]byte, len(gofiles))
 	for i, gf := range gofiles {
-		if err := pass2(gf, info, fset, pkg); err != nil {
+		if err := pass2(gf, info, fset, pkg, cfg.Farhad); err != nil {
 			return nil, err
 		}
 		var buf bytes.Buffer
@@ -156,7 +157,7 @@ func Package(files []*ast.File, names []string, cfg Config) ([][]byte, error) {
 }
 
 // pass2 replaces the placeholder calls of pass 1 using type information.
-func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Package) (err error) {
+func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Package, farhad bool) (err error) {
 	qualifier := fileQualifier(f, pkg)
 	lit := func(x goast.Expr) goast.Expr {
 		c, ok := x.(*goast.CallExpr)
@@ -218,6 +219,10 @@ func pass2(f *goast.File, info *types.Info, fset *token.FileSet, pkg *types.Pack
 		// literals are replaced too.
 		replaceExprs(n, func(x goast.Expr) goast.Expr {
 			x, e := setIn(x, f, info, fset)
+			if err == nil {
+				err = e
+			}
+			x, e = negBool(x, info, fset, farhad)
 			if err == nil {
 				err = e
 			}
@@ -328,6 +333,30 @@ func parseTypeAt(src string, pos token.Pos) goast.Expr {
 		return true
 	})
 	return x
+}
+
+// negBool lowers -b on a bool b. Go has no bool to int conversion, so it is
+// an error unless Farhad mode makes it the mask -1 for true and 0 for false.
+func negBool(x goast.Expr, info *types.Info, fset *token.FileSet, farhad bool) (goast.Expr, error) {
+	u, ok := x.(*goast.UnaryExpr)
+	if !ok || u.Op != token.SUB {
+		return x, nil
+	}
+	if b, ok := info.TypeOf(u.X).(*types.Basic); !ok || b.Info()&types.IsBoolean == 0 {
+		return x, nil
+	}
+	if !farhad {
+		return x, errorAt(fset, u, "cannot negate bool (%s)\n    hint: run with --farhad to treat bools as -1/0", types.ExprString(goast.Unparen(u.X)))
+	}
+	// The Go compiler inlines the literal and compiles it without a branch.
+	// shortcut: the mask is always int; type it from its context if Farhad needs int64.
+	return &goast.CallExpr{Fun: &goast.FuncLit{
+		Type: &goast.FuncType{Params: &goast.FieldList{}, Results: &goast.FieldList{List: []*goast.Field{{Type: id("int")}}}},
+		Body: &goast.BlockStmt{List: []goast.Stmt{
+			&goast.IfStmt{Cond: u.X, Body: &goast.BlockStmt{List: []goast.Stmt{&goast.ReturnStmt{Results: []goast.Expr{&goast.BasicLit{Kind: token.INT, Value: "-1"}}}}}},
+			&goast.ReturnStmt{Results: []goast.Expr{&goast.BasicLit{Kind: token.INT, Value: "0"}}},
+		}},
+	}}, nil
 }
 
 func errorAt(fset *token.FileSet, n goast.Node, format string, args ...any) error {

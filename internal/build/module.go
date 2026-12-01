@@ -249,7 +249,7 @@ func (m *module) prepare() error {
 		if err != nil {
 			return err
 		}
-		cfg := lower.Config{Name: m.name(p), Path: m.importPath(p), Importer: imp, GoFiles: goFiles}
+		cfg := lower.Config{Name: m.name(p), Path: m.importPath(p), Importer: imp, GoFiles: goFiles, Farhad: Farhad}
 		srcs, err := lower.Package(p.trees, p.files, cfg)
 		if err != nil {
 			return relError(err)

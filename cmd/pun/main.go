@@ -18,6 +18,9 @@ Commands:
   build   compile a program to a binary:  pun build [files.pun | dir]
   run     compile and run a program:      pun run [files.pun | dir] [program args]
 
+  build and run take --farhad before the files: -b on a bool b is then -1 if
+  b is true, else 0, for branchless bit tricks.
+
 In a directory tree with a pun.mod, pun builds the package of the directory
 as part of the module, and Pun packages can import each other.
   test    run the tests of a package:   pun test [dir | dir/...] [go test flags]
@@ -38,6 +41,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stdout, usage)
 		return 0
 	case "build", "run":
+		if len(args) > 1 && args[1] == "--farhad" {
+			build.Farhad = true
+			args = append(args[:1:1], args[2:]...)
+		}
 		files, rest := splitFiles(args[1:])
 		if len(files) == 0 {
 			fmt.Fprintln(stderr, "pun: no .pun files")

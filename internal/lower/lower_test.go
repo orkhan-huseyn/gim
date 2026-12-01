@@ -168,11 +168,27 @@ func TestErrors(t *testing.T) {
 		{"import os\nfunc f():\n    if os.ReadFile(\"x\") fails:\n        pass\n", "t.pun:3: fails needs a call that returns only an error"},
 		{"func f(x: slice[int, int]):\n    pass\n", "t.pun:1:16: wrong number of type arguments; write slice[T]"},
 		{"struct S[T]:\n    X: T\nfunc (s: S[T]) M[U]():\n    pass\n", "t.pun:3:18: a method cannot have type parameters"},
+		{"func f(a: int, b: int) -> int:\n    return -(a < b)\n", "t.pun:2: cannot negate bool (a < b)\n    hint: run with --farhad"},
 	}
 	for _, c := range cases {
 		_, err := lowerSrc("t.pun", []byte(c.src))
 		if err == nil || !strings.HasPrefix(err.Error(), c.want) {
 			t.Errorf("%q: error = %v, want prefix %q", c.src, err, c.want)
 		}
+	}
+}
+
+// TestFarhad checks that Farhad mode lowers -b on a bool b to the -1/0 mask.
+func TestFarhad(t *testing.T) {
+	f, err := parser.ParseFile("t.pun", []byte("func f(a: int, b: int) -> int:\n    return a ^ ((a ^ b) & -(a < b))\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Package([]*ast.File{f}, []string{"t.pun"}, Config{Farhad: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "func() int {\n\t\tif a < b {\n\t\t\treturn -1\n\t\t}\n\t\treturn 0\n\t}()"; !strings.Contains(string(out[0]), want) {
+		t.Errorf("got\n%s\nwant it to contain\n%s", out[0], want)
 	}
 }
